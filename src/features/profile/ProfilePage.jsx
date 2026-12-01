@@ -26,6 +26,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { productsApi } from './services/productsApi';
 import { toast } from 'sonner';
 import { StatsStrip, TrustCard, CommercialCard, SocialCard } from './components/ProfileCards';
+import { useAutoOnboardingTour } from '@/features/onboarding/OnboardingContext';
+import { ONBOARDING_MODULES } from '@/features/onboarding/utils/onboardingRoles';
 
 export default function ProfilePage() {
     const navigate = useNavigate();
@@ -61,6 +63,8 @@ export default function ProfilePage() {
     } = useProfileData();
 
     const { data: companyProducts = [], isLoading: isLoadingProducts } = useCompanyProducts(company?.id);
+
+    useAutoOnboardingTour(ONBOARDING_MODULES.VITRINA_PRODUCTS, !isLoading && !isLoadingProducts && Boolean(company?.id));
 
     const openAddProduct = () => {
         setProductToEdit(null);
@@ -178,7 +182,9 @@ export default function ProfilePage() {
             {/* ── Sidebar cards + showcase ── */}
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_2fr]">
                 <div className="space-y-6">
-                    <TrustCard trustScore={trustScore} isOwner />
+                    <div data-tour="vitrina-trust-card">
+                        <TrustCard trustScore={trustScore} isOwner />
+                    </div>
                     <CommercialCard company={company} isOwner />
                     <SocialCard company={company} />
                 </div>
@@ -190,6 +196,7 @@ export default function ProfilePage() {
                             <span className="ml-1 text-slate-500">{companyProducts.length}</span>
                         </span>
                         <Button
+                            data-tour="vitrina-add-product-btn"
                             className="gap-2 rounded-xl bg-[#D2FC31] font-semibold text-slate-900 hover:bg-[#c4ed2d]"
                             onClick={openAddProduct}
                         >
@@ -198,6 +205,7 @@ export default function ProfilePage() {
                         </Button>
                     </div>
 
+                    <div data-tour="vitrina-products-grid">
                     {isLoadingProducts ? (
                         <div className="flex justify-center py-12">
                             <Loader2 className="h-6 w-6 animate-spin text-slate-300" />
@@ -233,6 +241,7 @@ export default function ProfilePage() {
                             </CardContent>
                         </Card>
                     )}
+                    </div>
                 </div>
             </div>
 

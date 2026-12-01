@@ -26,6 +26,8 @@ import VerificationTab from './components/VerificationTab';
 import NotificationsTab from './components/NotificationsTab';
 import SecurityTab from './components/SecurityTab';
 import SocialMediaTab from './components/SocialMediaTab';
+import { useAutoOnboardingTour } from '@/features/onboarding/OnboardingContext';
+import { ONBOARDING_MODULES } from '@/features/onboarding/utils/onboardingRoles';
 
 const NAV_GROUPS = [
     {
@@ -132,6 +134,8 @@ export default function SettingsPage() {
     const { user } = useAuth();
     const hasCompany = user?.has_company || !!company?.id;
 
+    useAutoOnboardingTour(ONBOARDING_MODULES.SETTINGS_PROFILE, !isLoading && Boolean(company?.id));
+
     if (isLoading) {
         return (
             <div className="flex items-center justify-center h-96">
@@ -143,7 +147,7 @@ export default function SettingsPage() {
     return (
         <div className="mx-auto max-w-6xl">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-                <aside className="lg:w-64 lg:flex-shrink-0">
+                <aside data-tour="settings-tabs" className="lg:w-64 lg:flex-shrink-0">
                     <SettingsNav activeTab={activeTab} onTabChange={onTabChange} />
                 </aside>
 
@@ -197,6 +201,7 @@ export default function SettingsPage() {
                                 Redes sociales y Notificaciones.
                             </p>
                             <Button
+                                data-tour="settings-save-btn"
                                 onClick={handleSave}
                                 disabled={saveMutation.isPending}
                                 className="h-11 rounded-xl bg-[#D2FC31] px-6 font-semibold text-slate-900 hover:bg-[#c4ed2d]"

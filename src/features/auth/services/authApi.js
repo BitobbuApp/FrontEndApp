@@ -42,6 +42,8 @@ export async function registerUser({
     country_id,
     state_id,
     sector_id,
+    area_code,
+    phone_number,
     can_buy,
     can_sell
 }) {
@@ -54,6 +56,8 @@ export async function registerUser({
         country_id,
         state_id,
         sector_id,
+        area_code,
+        phone_number,
         can_buy,
         can_sell
     });

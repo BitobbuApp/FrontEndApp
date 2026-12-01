@@ -9,6 +9,12 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '../AuthContext';
 import useAppMetadata from '../../appMetadata/hooks/useAppMetadata';
 import { Eye, EyeOff } from 'lucide-react';
+import {
+    DEFAULT_AREA_CODE,
+    buildAreaCodeOptions,
+    sanitizePhoneDigits,
+    validateRegistrationPhone,
+} from '../utils/phoneValidation';
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!#%*?&])[A-Za-z\d@$!#%*?&]{8,}$/;
 
@@ -38,7 +44,8 @@ const variants = {
 export default function RegisterWizard({ onGoToLogin }) {
     const navigate = useNavigate();
     const { register } = useAuth();
-    const { states, categoryOptions, isLoading: isLoadingMetadata } = useAppMetadata();
+    const { countries, states, categoryOptions, isLoading: isLoadingMetadata } = useAppMetadata();
+    const areaCodeOptions = buildAreaCodeOptions(countries);
 
     const [step, setStep] = useState(1);
     const [direction, setDirection] = useState(1);
@@ -54,6 +61,8 @@ export default function RegisterWizard({ onGoToLogin }) {
         sector_id: '',
         state_id: '',
         email: '',
+        area_code: DEFAULT_AREA_CODE,
+        phone_number: '',
         password: '',
         confirm_password: '',
         accepted_terms: false,
@@ -61,9 +70,12 @@ export default function RegisterWizard({ onGoToLogin }) {
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
+        const nextValue = name === 'phone_number'
+            ? sanitizePhoneDigits(value)
+            : (type === 'checkbox' ? checked : value);
         setForm(prev => ({
             ...prev,
-            [name]: type === 'checkbox' ? checked : value
+            [name]: nextValue
         }));
     };
 
@@ -82,6 +94,11 @@ export default function RegisterWizard({ onGoToLogin }) {
         if (step === 2) {
             if (!form.first_name || !form.last_name || !form.trade_name || !form.sector_id || !form.state_id || !form.email) {
                 setError('Por favor completa todos los campos.');
+                return;
+            }
+            const phoneCheck = validateRegistrationPhone(form.area_code, form.phone_number);
+            if (!phoneCheck.valid) {
+                setError(phoneCheck.error);
                 return;
             }
         }
@@ -119,8 +136,17 @@ export default function RegisterWizard({ onGoToLogin }) {
 
         setIsLoading(true);
         try {
+            const phoneCheck = validateRegistrationPhone(form.area_code, form.phone_number);
+            if (!phoneCheck.valid) {
+                setError(phoneCheck.error);
+                setIsLoading(false);
+                return;
+            }
+
             const payload = {
                 ...form,
+                area_code: phoneCheck.area_code,
+                phone_number: phoneCheck.phone_number,
                 country_id: '1',
                 can_buy: form.roleType === 'buyer_only' || form.roleType === 'both',
                 can_sell: form.roleType === 'seller_only' || form.roleType === 'both',
@@ -365,6 +391,39 @@ export default function RegisterWizard({ onGoToLogin }) {
                                         <div className="space-y-2">
                                             <Label htmlFor="email" className="text-sm font-bold text-[#0B2046]">Correo electrónico</Label>
                                             <Input id="email" name="email" type="email" value={form.email} onChange={handleChange} placeholder="tu@empresa.com" className="h-11 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]" />
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <Label htmlFor="phone_number" className="text-sm font-bold text-[#0B2046]">Teléfono de contacto / empresa</Label>
+                                            <div className="flex gap-3">
+                                                <div className="w-32 sm:w-36 shrink-0">
+                                                    <Select
+                                                        value={form.area_code}
+                                                        onValueChange={(val) => handleSelectChange('area_code', val)}
+                                                    >
+                                                        <SelectTrigger aria-label="Código de área" className="w-full h-11 border-slate-200">
+                                                            <SelectValue placeholder="+58" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {areaCodeOptions.map((opt) => (
+                                                                <SelectItem key={opt.value} value={opt.value}>
+                                                                    {opt.label}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <Input
+                                                    id="phone_number"
+                                                    name="phone_number"
+                                                    type="tel"
+                                                    inputMode="numeric"
+                                                    value={form.phone_number}
+                                                    onChange={handleChange}
+                                                    placeholder="Ej. 4121234567"
+                                                    className="h-11 flex-1 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]"
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 </motion.div>

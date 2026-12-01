@@ -8,6 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { registerUser } from '../services/authApi';
 import useAppMetadata from '../../appMetadata/hooks/useAppMetadata';
 import { Check } from 'lucide-react';
+import {
+    DEFAULT_AREA_CODE,
+    buildAreaCodeOptions,
+    sanitizePhoneDigits,
+    validateRegistrationPhone,
+} from '../utils/phoneValidation';
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!#%*?&])[A-Za-z\d@$!#%*?&]{8,}$/;
 
@@ -59,6 +65,8 @@ export default function RegisterForm({ onGoToLogin }) {
         first_name: '',
         last_name: '',
         email: '',
+        area_code: DEFAULT_AREA_CODE,
+        phone_number: '',
         password: '',
         trade_name: '',
         country_id: '1', // Venezuela is the only default
@@ -68,7 +76,8 @@ export default function RegisterForm({ onGoToLogin }) {
     });
     
     // Geographic data cascading hook
-    const { states, categoryOptions, isLoading: isLoadingMetadata } = useAppMetadata();
+    const { countries, states, categoryOptions, isLoading: isLoadingMetadata } = useAppMetadata();
+    const areaCodeOptions = buildAreaCodeOptions(countries);
 
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -76,7 +85,11 @@ export default function RegisterForm({ onGoToLogin }) {
     const [success, setSuccess] = useState(false);
 
     const handleChange = (e) => {
-        setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+        const { name, value } = e.target;
+        setForm((prev) => ({
+            ...prev,
+            [name]: name === 'phone_number' ? sanitizePhoneDigits(value) : value,
+        }));
     };
 
     const handleSelectChange = (name, value) => {
@@ -94,6 +107,12 @@ export default function RegisterForm({ onGoToLogin }) {
             return;
         }
 
+        const phoneCheck = validateRegistrationPhone(form.area_code, form.phone_number);
+        if (!phoneCheck.valid) {
+            setError(phoneCheck.error);
+            return;
+        }
+
         if (!PASSWORD_REGEX.test(form.password)) {
             setError('La contraseña no cumple con los requisitos de seguridad.');
             return;
@@ -102,6 +121,8 @@ export default function RegisterForm({ onGoToLogin }) {
         try {
             const payload = {
                 ...form,
+                area_code: phoneCheck.area_code,
+                phone_number: phoneCheck.phone_number,
                 can_buy: form.roleType === 'buyer_only' || form.roleType === 'both',
                 can_sell: form.roleType === 'seller_only' || form.roleType === 'both',
             };
@@ -110,9 +131,9 @@ export default function RegisterForm({ onGoToLogin }) {
             setSuccess(true);
         } catch (err) {
             if (err.details && Array.isArray(err.details)) {
-                // setError(err.details.join(' · '));
+                setError(err.details.join(' · '));
             } else {
-                // setError(err.message || 'Error al registrar. Intenta de nuevo.');
+                setError(err.message || 'Error al registrar. Intenta de nuevo.');
             }
         } finally {
             setIsLoading(false);
@@ -211,6 +232,44 @@ export default function RegisterForm({ onGoToLogin }) {
                             autoComplete="email"
                             disabled={isLoading}
                         />
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="phone_number" className="text-sm font-medium text-slate-700">
+                            Teléfono de contacto / empresa
+                        </Label>
+                        <div className="flex gap-3">
+                            <div className="w-32 shrink-0">
+                                <Select
+                                    disabled={isLoading}
+                                    value={form.area_code}
+                                    onValueChange={(val) => handleSelectChange('area_code', val)}
+                                >
+                                    <SelectTrigger aria-label="Código de área" className="w-full h-12 bg-background border-border">
+                                        <SelectValue placeholder="+58" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {areaCodeOptions.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Input
+                                id="phone_number"
+                                name="phone_number"
+                                type="tel"
+                                inputMode="numeric"
+                                value={form.phone_number}
+                                onChange={handleChange}
+                                placeholder="Ej. 4121234567"
+                                className="h-12 flex-1 bg-background border-border"
+                                autoComplete="tel-national"
+                                disabled={isLoading}
+                            />
+                        </div>
                     </div>
 
                     <div className="space-y-2">
