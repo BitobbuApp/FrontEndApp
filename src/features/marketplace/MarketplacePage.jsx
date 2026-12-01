@@ -13,6 +13,8 @@ import HeroSection from './components/HeroSection';
 import MarketplaceCTA from './components/MarketplaceCTA';
 import MarketplaceLaunchState from './components/MarketplaceLaunchState';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useAutoOnboardingTour } from '@/features/onboarding/OnboardingContext';
+import { ONBOARDING_MODULES } from '@/features/onboarding/utils/onboardingRoles';
 
 const INITIAL_FILTERS = {
     searchTerm: '',
@@ -48,6 +50,7 @@ export default function MarketplacePage() {
     };
 
     const { isAuthenticated } = useAuth();
+    useAutoOnboardingTour(ONBOARDING_MODULES.BUYER_MARKETPLACE, isAuthenticated && !isLoading);
     const totalPages = Math.ceil(total / filters.limit) || 1;
     const isCatalogEmpty = !isLoading && productos.length === 0 && !hasActiveFilters;
 
@@ -86,13 +89,15 @@ export default function MarketplacePage() {
 
             {/* Filters */}
             {!isCatalogEmpty && (
-                <MarketplaceFilters
-                    filters={filters}
-                    setFilters={setFilters}
-                    viewMode={viewMode}
-                    setViewMode={setViewMode}
-                    priceRange={priceRange}
-                />
+                <div data-tour="marketplace-search">
+                    <MarketplaceFilters
+                        filters={filters}
+                        setFilters={setFilters}
+                        viewMode={viewMode}
+                        setViewMode={setViewMode}
+                        priceRange={priceRange}
+                    />
+                </div>
             )}
 
             {/* Products */}

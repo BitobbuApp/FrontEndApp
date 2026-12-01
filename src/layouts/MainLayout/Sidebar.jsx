@@ -96,6 +96,7 @@ export default function Sidebar({
                 to={createPageUrl(item.page)}
                 onClick={onClose}
                 title={collapsed ? item.name : undefined}
+                data-tour={`nav-${item.page}`}
                 className={`flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 relative ${
                     collapsed ? 'justify-center' : ''
                 } ${isActive(item.page)
@@ -158,7 +159,10 @@ export default function Sidebar({
 
             {/* Create RFQ Button */}
             {myCompany?.can_buy && (
-                <div className={`flex-shrink-0 pt-4 pb-2 px-3 ${collapsed ? 'flex justify-center' : ''}`}>
+                <div
+                    data-tour="marketplace-new-request-btn"
+                    className={`flex-shrink-0 pt-4 pb-2 px-3 ${collapsed ? 'flex justify-center' : ''}`}
+                >
                     <Button 
                         asChild
                         className={`w-full bg-[#D2FC31] text-slate-900 hover:bg-[#c4ed2d] shadow-sm font-semibold ${collapsed ? 'w-10 h-10 p-0 rounded-xl' : 'rounded-xl h-11'}`}

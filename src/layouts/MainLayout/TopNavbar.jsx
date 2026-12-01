@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import UserMenu from './UserMenu';
 import { MENU_ITEMS } from './Sidebar';
+import TutorialMenuButton from '@/features/onboarding/components/TutorialMenuButton';
 import {
     markNotificationRead,
     markAllNotificationsRead,
@@ -139,14 +140,8 @@ export default function TopNavbar({
                         </DropdownMenuContent>
                     </DropdownMenu>
 
-                    {/* Support */}
-                    {/*
-                    
-                    <Button variant="ghost" size="icon">
-                        <HelpCircle className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-                    </Button>
-                    
-                    */}
+                    {/* Guided Tutorials / Replay Menu */}
+                    <TutorialMenuButton />
 
                     {/* User Menu */}
                     <UserMenu user={user} myCompany={myCompany} />
