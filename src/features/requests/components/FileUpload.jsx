@@ -59,7 +59,7 @@ export default function FileUpload({ files, existingFiles = [], onAdd, onRemove 
                 <input
                     type="file"
                     multiple
-                    accept=".pdf,.jpg,.jpeg,.png"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp"
                     onChange={onAdd}
                     className="hidden"
                     id="file-upload-input"
@@ -70,7 +70,7 @@ export default function FileUpload({ files, existingFiles = [], onAdd, onRemove 
                 >
                     <Upload className="w-8 h-8 text-[#D2FC31]" />
                     <span className="text-sm font-medium text-[#D2FC31]">Click para subir archivos</span>
-                    <span className="text-xs text-slate-400">Solo PDF, JPG, PNG admitidos. Max 5MB</span>
+                    <span className="text-xs text-slate-400">Formatos permitidos: PDF, JPG, JPEG, PNG o WEBP · Máx. 5 MB</span>
                 </label>
             </div>
 

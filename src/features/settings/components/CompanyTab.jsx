@@ -44,7 +44,7 @@ export default function CompanyTab({
                     <div>
                         <input
                             type="file"
-                            accept="image/*"
+                            accept=".jpg,.jpeg,.png,.webp"
                             className="hidden"
                             id="logo-upload"
                             onChange={handleLogoChange}
@@ -57,7 +57,7 @@ export default function CompanyTab({
                                 </span>
                             </Button>
                         </label>
-                        <p className="mt-2 text-xs text-slate-500">PNG o JPG hasta 5 MB · Lo verán compradores y proveedores</p>
+                        <p className="mt-2 text-xs text-slate-500">Formatos permitidos: JPG, JPEG, PNG o WEBP (máx. 5 MB) · Lo verán compradores y proveedores</p>
                     </div>
                 </div>
 
