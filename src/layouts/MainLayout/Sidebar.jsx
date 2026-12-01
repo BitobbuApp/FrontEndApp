@@ -73,7 +73,8 @@ export default function Sidebar({
         if (myCompany.locations?.length > 0) trustScore += 5;
         if (myCompany.bio) trustScore += 5;
         if (myCompany.founding_year) trustScore += 5;
-        if (myCompany.contacts?.length > 0 && (myCompany.contacts[0].whatsapp || myCompany.contacts[0].corporate_email)) trustScore += 10;
+        const primaryContact = myCompany.contacts?.find((c) => c.is_primary) || myCompany.contacts?.[0];
+        if (primaryContact && (primaryContact.phone_number || primaryContact.whatsapp || primaryContact.corporate_email)) trustScore += 10;
         if (myCompany.payment_methods?.length > 0) trustScore += 5;
         if (myCompany.website || myCompany.linkedin || myCompany.instagram) trustScore += 5;
     }
