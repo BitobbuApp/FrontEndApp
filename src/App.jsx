@@ -16,6 +16,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import AppMetadataBootstrap from '@/features/appMetadata/AppMetadataBootstrap';
 import { useMyCompany } from '@/features/settings/hooks/useMyCompany';
 import GlobalSocketManager from '@/features/chat/components/GlobalSocketManager';
+import ErrorBoundary from '@/components/shared/ErrorBoundary';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -182,20 +183,22 @@ const AuthenticatedApp = () => {
 
 function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-      <AuthProvider>
-      <QueryClientProvider client={queryClientInstance}>
-        <Router>
-          <AppMetadataBootstrap />
-          <GlobalSocketManager />
-          <NavigationTracker />
-          <AuthenticatedApp />
-        </Router>
-        <RadixToaster />
-        <SonnerToaster position="top-right" expand={true} richColors />
-      </QueryClientProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+        <AuthProvider>
+        <QueryClientProvider client={queryClientInstance}>
+          <Router>
+            <AppMetadataBootstrap />
+            <GlobalSocketManager />
+            <NavigationTracker />
+            <AuthenticatedApp />
+          </Router>
+          <RadixToaster />
+          <SonnerToaster position="top-right" expand={true} richColors />
+        </QueryClientProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   )
 }
 

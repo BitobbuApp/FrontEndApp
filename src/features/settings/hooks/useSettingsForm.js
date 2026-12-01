@@ -277,7 +277,14 @@ export function useSettingsForm() {
 
         const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
         if (!allowedTypes.includes(file.type)) {
-            toast.error('Solo se admiten imágenes JPG, PNG o WebP.');
+            toast.error('Solo se admiten imágenes JPG, JPEG, PNG o WEBP.');
+            e.target.value = '';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            toast.error('El logo no puede superar los 5 MB.');
+            e.target.value = '';
             return;
         }
 
