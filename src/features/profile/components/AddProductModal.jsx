@@ -131,19 +131,38 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
     });
 
     const handleFileChange = (e) => {
-        const files = Array.from(e.target.files);
-        if (selectedFiles.length + files.length > 4) {
-            toast.error('Solo puedes subir hasta 4 archivos multimedia');
+        const files = Array.from(e.target.files || []);
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        const maxBytes = 5 * 1024 * 1024;
+
+        const validFiles = [];
+        for (const file of files) {
+            if (!allowedTypes.includes(file.type)) {
+                toast.error(`Formato no permitido (${file.name}). Solo se admiten JPG, JPEG, PNG o WEBP.`);
+                continue;
+            }
+            if (file.size > maxBytes) {
+                toast.error(`El archivo ${file.name} supera el límite de 5 MB.`);
+                continue;
+            }
+            validFiles.push(file);
+        }
+
+        if (selectedFiles.length + validFiles.length > 4) {
+            toast.error('Solo puedes subir hasta 4 imágenes por producto');
+            e.target.value = null;
             return;
         }
 
-        const newFiles = files.map(file => ({
+        const newFiles = validFiles.map(file => ({
             file,
             preview: URL.createObjectURL(file),
-            type: file.type.startsWith('video/') ? 'video' : 'image'
+            type: 'image'
         }));
 
-        setSelectedFiles(prev => [...prev, ...newFiles]);
+        if (newFiles.length > 0) {
+            setSelectedFiles(prev => [...prev, ...newFiles]);
+        }
         e.target.value = null;
     };
 
@@ -246,7 +265,8 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
                 <div className="space-y-5 pt-2">
                     {!initialData && (
                         <div>
-                            <Label className="mb-2 block text-xs uppercase tracking-wider font-bold text-slate-500">Archivos Multimedia (Máx 4) *</Label>
+                            <Label className="mb-1 block text-xs uppercase tracking-wider font-bold text-slate-500">Imágenes del Producto (Máx 4) *</Label>
+                            <p className="mb-2 text-xs text-slate-500">Formatos permitidos: JPG, JPEG, PNG o WEBP (máx. 5 MB c/u)</p>
                             <div className="flex gap-3 overflow-x-auto pb-2">
                             {selectedFiles.map((f, idx) => (
                                 <div key={idx} className="relative h-28 w-28 flex-shrink-0 rounded-xl overflow-hidden border border-border group">
@@ -271,14 +291,14 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
                                     onClick={() => document.getElementById('product-image-upload').click()}
                                 >
                                     <Upload className="h-6 w-6 text-slate-400" />
-                                    <span className="text-[10px] text-slate-400 text-center px-1">Subir imagen<br/>o video</span>
+                                    <span className="text-[10px] text-slate-400 text-center px-1">Subir imagen</span>
                                 </div>
                             )}
                             
                             <input 
                                 id="product-image-upload"
                                 type="file" 
-                                accept="image/*,video/*"
+                                accept=".jpg,.jpeg,.png,.webp"
                                 multiple
                                 className="hidden" 
                                 onChange={handleFileChange}
