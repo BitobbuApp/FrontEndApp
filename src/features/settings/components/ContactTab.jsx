@@ -8,15 +8,21 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { InfoTooltip } from '@/components/shared/InfoTooltip';
 import tooltips from '@/constants/tooltips.json';
+import useAppMetadata from '@/features/appMetadata/hooks/useAppMetadata';
+import { buildAreaCodeOptions, sanitizePhoneDigits } from '@/features/auth/utils/phoneValidation';
 
 export default function ContactTab({ formData, setFormData }) {
+    const { countries } = useAppMetadata();
+    const areaCodeOptions = buildAreaCodeOptions(countries);
+
     return (
         <Card className="border-0 shadow-sm">
             <CardHeader>
                 <CardTitle>Información de Contacto</CardTitle>
-                <CardDescription>Persona y datos de contacto</CardDescription>
+                <CardDescription>Persona y datos de contacto principal de la empresa</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
                 <div className="grid gap-4 md:grid-cols-2">
@@ -42,6 +48,43 @@ export default function ContactTab({ formData, setFormData }) {
                         />
                     </div>
                     <div className="space-y-2">
+                        <Label>Teléfono Principal *</Label>
+                        <div className="flex gap-2">
+                            <div className="w-32 shrink-0">
+                                <Select
+                                    value={formData.area_code || '+58'}
+                                    onValueChange={(val) =>
+                                        setFormData((prev) => ({ ...prev, area_code: val }))
+                                    }
+                                >
+                                    <SelectTrigger aria-label="Código de área">
+                                        <SelectValue placeholder="+58" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {areaCodeOptions.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Input
+                                type="tel"
+                                inputMode="numeric"
+                                className="flex-1"
+                                value={formData.phone_number || ''}
+                                onChange={(e) =>
+                                    setFormData((prev) => ({
+                                        ...prev,
+                                        phone_number: sanitizePhoneDigits(e.target.value),
+                                    }))
+                                }
+                                placeholder="4121234567"
+                            />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
                         <Label className="flex items-center">
                             WhatsApp *
                             <InfoTooltip content={tooltips.settings.contact.whatsapp} />
@@ -52,7 +95,7 @@ export default function ContactTab({ formData, setFormData }) {
                             placeholder="+58 412 1234567"
                         />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 md:col-span-2">
                         <Label>Email Corporativo *</Label>
                         <Input
                             type="email"

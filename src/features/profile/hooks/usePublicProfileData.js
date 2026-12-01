@@ -60,7 +60,8 @@ export default function usePublicProfileData() {
         if (company.locations?.length > 0) trustScore += 5;
         if (company.bio) trustScore += 5;
         if (company.founding_year) trustScore += 5;
-        if (company.contacts?.length > 0 && (company.contacts[0].whatsapp || company.contacts[0].corporate_email)) trustScore += 10;
+        const primaryContact = company.contacts?.find((c) => c.is_primary) || company.contacts?.[0];
+        if (primaryContact && (primaryContact.phone_number || primaryContact.whatsapp || primaryContact.corporate_email)) trustScore += 10;
         if (company.payment_methods?.length > 0) trustScore += 5;
         if (company.website || company.linkedin || company.instagram) trustScore += 5;
     }
