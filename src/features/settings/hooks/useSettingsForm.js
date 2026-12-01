@@ -35,6 +35,8 @@ const INITIAL_FORM_DATA = {
     tax_address: '',
     contact_person: '',
     contact_role: '',
+    area_code: '+58',
+    phone_number: '',
     whatsapp: '',
     corporate_email: '',
     interest: 'Ambos',
@@ -103,7 +105,7 @@ export function useSettingsForm() {
         }
 
         const mainLocation = company.locations?.[0] || {};
-        const primaryContact = company.contacts?.[0] || {};
+        const primaryContact = company.contacts?.find((c) => c.is_primary) || company.contacts?.[0] || {};
         const commercial = company.commercial_profile || {};
         const settings = company.settings || {};
 
@@ -127,6 +129,8 @@ export function useSettingsForm() {
             national_coverage: mainLocation.national_coverage ?? company.cobertura_nacional ?? false,
             contact_person: primaryContact.contact_person || company.persona_encargada || '',
             contact_role: primaryContact.position || company.cargo || '',
+            area_code: primaryContact.area_code || '+58',
+            phone_number: primaryContact.phone_number || '',
             whatsapp: primaryContact.whatsapp || company.whatsapp || '',
             corporate_email: primaryContact.corporate_email || company.email_corporativo || '',
             retention_agent: commercial.retention_agent ?? company.agente_retencion ?? false,
@@ -202,6 +206,8 @@ export function useSettingsForm() {
                 national_coverage: !!data.national_coverage,
                 contact_person: data.contact_person || null,
                 contact_role: data.contact_role || null,
+                area_code: data.phone_number ? (data.area_code || '+58') : (data.area_code || null),
+                phone_number: data.phone_number || null,
                 whatsapp: data.whatsapp || null,
                 corporate_email: data.corporate_email || null,
                 retention_agent: !!data.retention_agent,
