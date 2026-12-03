@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useMarketplaceProduct } from './hooks/useMarketplaceProduct';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -18,6 +18,11 @@ export default function ProductDetailPage() {
 
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     const [activeTab, setActiveTab] = useState('Caracteristicas');
+
+    useEffect(() => {
+        setSelectedImageIndex(0);
+        setActiveTab('Caracteristicas');
+    }, [id]);
     
     // Modals
     const [authModalOpen, setAuthModalOpen] = useState(false);
