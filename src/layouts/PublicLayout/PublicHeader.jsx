@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { useAuth } from '@/features/auth/AuthContext';
 import UserMenu from '../MainLayout/UserMenu';
 import { createPageUrl } from '@/utils';
+import SupportWhatsAppLink from '@/components/shared/SupportWhatsAppLink';
 
 const scrollToId = (...ids) => {
     const target = ids.map((id) => document.getElementById(id)).find(Boolean);
@@ -87,13 +88,15 @@ export default function PublicHeader({
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
                         <Button
                             onClick={() => handleActionClick('quote')}
                             className="hidden lg:flex bg-[#D2FC31] hover:bg-[#c4ed2d] text-[#0B2046] font-bold h-10 px-4"
                         >
                             + Solicitar Cotización
                         </Button>
+
+                        <SupportWhatsAppLink variant="navbar" className="lg:hidden" />
 
                         {isAuthenticated ? (
                             <div className="ml-2">
@@ -228,6 +231,8 @@ export default function PublicHeader({
                             <Store className="w-4 h-4 text-slate-400" />
                             Vender en Bitobbu
                         </a>
+                        <div className="my-2 border-t border-slate-100" />
+                        <SupportWhatsAppLink variant="drawer" onClick={() => setMenuOpen(false)} />
                     </nav>
                 </SheetContent>
             </Sheet>
