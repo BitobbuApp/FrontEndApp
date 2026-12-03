@@ -78,7 +78,7 @@ export default function MarketplacePage() {
             )}
 
             {/* Section Header */}
-            <div id="productos-section" className={`pt-4 scroll-mt-24 ${!isAuthenticated ? 'mt-8' : ''}`}>
+            <div id="productos-section" className={`pt-4 ${!isAuthenticated ? 'mt-8 scroll-mt-36' : 'scroll-mt-24'}`}>
                 <h2 className="text-2xl lg:text-3xl font-extrabold text-[#0B2046]">
                     Explora Productos
                 </h2>

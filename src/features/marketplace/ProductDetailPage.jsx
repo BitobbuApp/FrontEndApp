@@ -210,7 +210,7 @@ export default function ProductDetailPage() {
 
                 {/* Right: Action Card (Col span 3) */}
                 <div className="lg:col-span-3">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm sticky top-24">
+                    <div className={`bg-white border border-slate-200 rounded-2xl p-6 shadow-sm sticky ${isAuthenticated ? 'top-24' : 'top-40'}`}>
                         <h3 className="text-lg font-bold text-[#0B2046] mb-2">Iniciar Negociación</h3>
                         <p className="text-sm text-slate-500 mb-6">
                             Solicita una cotización formal para obtener el precio real basado en tu volumen y ubicación.

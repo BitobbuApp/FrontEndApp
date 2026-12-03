@@ -73,7 +73,7 @@ export default function PublicHeader({
     const menuItemClass = 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50';
 
     return (
-        <header className="w-full bg-white border-b border-slate-200">
+        <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-slate-200 shadow-sm">
             {/* Top Bar */}
             <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between h-16 lg:h-20 gap-4">
