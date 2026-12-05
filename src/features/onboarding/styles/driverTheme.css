@@ -72,3 +72,37 @@
 .driver-popover.bitobbu-driver-popover button.driver-popover-close-btn:hover {
     color: #0b2046;
 }
+
+.driver-popover.bitobbu-driver-popover button.bitobbu-driver-skip-btn {
+    background-color: transparent;
+    color: #64748b;
+    border: none;
+    border-radius: 0.75rem;
+    font-size: 0.825rem;
+    font-weight: 600;
+    text-shadow: none;
+    padding: 0.5rem 0.65rem;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.driver-popover.bitobbu-driver-popover button.bitobbu-driver-skip-btn:hover {
+    color: #0b2046;
+    background-color: #f1f5f9;
+}
+
+/* Ensure driver.js popover stays clickable even when a Radix Dialog modal locks body pointer-events */
+.driver-popover.bitobbu-driver-popover,
+.driver-popover.bitobbu-driver-popover * {
+    pointer-events: auto !important;
+}
+
+/* Ensure Radix Select / Popover / Combobox portals stay interactive and above driver.js */
+body.driver-active [data-radix-popper-content-wrapper] {
+    z-index: 1000000010 !important;
+    pointer-events: auto !important;
+}
+
+body.driver-active [data-radix-popper-content-wrapper] * {
+    pointer-events: auto !important;
+}
