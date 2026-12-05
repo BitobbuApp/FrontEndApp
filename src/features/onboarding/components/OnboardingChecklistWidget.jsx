@@ -31,7 +31,7 @@ export default function OnboardingChecklistWidget() {
                 type="button"
                 onClick={toggleChecklistMinimized}
                 data-tour="onboarding-checklist-widget"
-                className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-40 flex items-center gap-3 bg-[#0B2046] hover:bg-[#132d5e] text-white px-5 py-3 rounded-full shadow-xl border border-white/10 transition-all"
+                className="fixed bottom-20 lg:bottom-6 right-4 lg:right-24 z-40 flex items-center gap-3 bg-[#0B2046] hover:bg-[#132d5e] text-white px-5 py-3 rounded-full shadow-xl border border-white/10 transition-all"
             >
                 <Sparkles className="w-5 h-5 text-[#D2FC31]" />
                 <span className="text-sm font-bold">
@@ -45,7 +45,7 @@ export default function OnboardingChecklistWidget() {
     return (
         <div
             data-tour="onboarding-checklist-widget"
-            className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-40 w-[340px] sm:w-[420px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+            className="fixed bottom-20 lg:bottom-6 right-4 lg:right-24 z-40 w-[min(calc(100vw-2rem),420px)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
         >
             {/* Header */}
             <div className="bg-[#0B2046] text-white px-5 py-4 flex items-center justify-between">

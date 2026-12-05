@@ -19,6 +19,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useMySubscription, isFreePlan, planLabel } from '@/features/subscription/hooks/useMySubscription';
+import SupportWhatsAppLink from '@/components/shared/SupportWhatsAppLink';
 
 const MENU_ITEMS = [
     { name: 'Resumen', icon: LayoutDashboard, page: 'Dashboard', roles: ['buyer', 'supplier'] },
@@ -196,6 +197,19 @@ export default function Sidebar({
                         {COMPANY_ITEMS.map((item) => renderItem(item))}
                     </>
                 )}
+
+                {collapsed ? (
+                    <div className="my-2 mx-2 border-t border-border" />
+                ) : (
+                    <p className="px-2.5 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Ayuda
+                    </p>
+                )}
+                <SupportWhatsAppLink
+                    variant="sidebar"
+                    collapsed={collapsed}
+                    onClick={onClose}
+                />
             </nav>
 
             {/* Trust Score & Plan Badge Area */}

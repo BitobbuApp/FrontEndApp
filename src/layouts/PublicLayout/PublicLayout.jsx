@@ -3,6 +3,7 @@ import PublicHeader from './PublicHeader';
 import PublicFooter from './PublicFooter';
 import useLayoutData from '../MainLayout/useLayoutData';
 import LoginModal from '@/features/auth/components/LoginModal';
+import SupportWhatsAppLink from '@/components/shared/SupportWhatsAppLink';
 
 export default function PublicLayout({ children, currentPageName }) {
     const { user, myCompany } = useLayoutData();
@@ -21,6 +22,8 @@ export default function PublicLayout({ children, currentPageName }) {
             </main>
 
             <PublicFooter />
+
+            <SupportWhatsAppLink variant="floating" />
 
             <LoginModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
         </div>
