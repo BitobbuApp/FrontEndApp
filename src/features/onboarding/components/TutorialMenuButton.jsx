@@ -31,14 +31,18 @@ export default function TutorialMenuButton() {
                     <span className="hidden sm:inline text-sm font-semibold">Tutoriales</span>
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-[340px] sm:w-[420px] p-0 rounded-2xl overflow-hidden shadow-2xl border-slate-200">
-                <div className="bg-[#0B2046] text-white px-5 py-4">
+            <PopoverContent
+                align="end"
+                collisionPadding={12}
+                className="w-[min(calc(100vw-1.5rem),420px)] max-h-[75vh] flex flex-col p-0 rounded-2xl overflow-hidden shadow-2xl border-slate-200"
+            >
+                <div className="bg-[#0B2046] text-white px-4 sm:px-5 py-3.5 sm:py-4 shrink-0">
                     <p className="text-base font-extrabold">Guías interactivas</p>
                     <p className="text-xs text-slate-300 mt-0.5">
                         Retoma donde quedaste o repite cualquier tutorial cuando quieras.
                     </p>
                 </div>
-                <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+                <div className="divide-y divide-slate-100 overflow-y-auto flex-1">
                     {eligibleModules.map((moduleKey) => {
                         const meta = MODULE_METADATA[moduleKey];
                         if (!meta) return null;
@@ -48,9 +52,9 @@ export default function TutorialMenuButton() {
                         const savedStep = (record?.last_step ?? 0) + 1;
 
                         return (
-                            <div key={moduleKey} className="p-4 space-y-2.5">
+                            <div key={moduleKey} className="p-3.5 sm:p-4 space-y-2.5">
                                 <div className="flex items-start justify-between gap-3">
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-sm font-bold text-[#0B2046]">{meta.title}</p>
                                         <p className="text-xs text-slate-500 leading-relaxed mt-0.5">
                                             {meta.description}
@@ -63,7 +67,7 @@ export default function TutorialMenuButton() {
                                     ) : null}
                                 </div>
 
-                                <div className="flex items-center gap-2 pt-1">
+                                <div className="flex flex-wrap items-center gap-2 pt-1">
                                     {isPaused ? (
                                         <>
                                             <Button

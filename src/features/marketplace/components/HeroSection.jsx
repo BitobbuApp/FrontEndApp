@@ -133,7 +133,7 @@ export default function HeroSection({ selectedCategoryId, selectedSubcategoryId,
     const navigate = useNavigate();
 
     return (
-        <div id="hero-categorias" className="w-full mb-10 pt-4 space-y-4 scroll-mt-24">
+        <div id="hero-categorias" className="w-full mb-10 pt-4 space-y-4 scroll-mt-36">
             <CategoryChips selectedCategoryId={selectedCategoryId} onSelectCategory={onSelectCategory} />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -170,7 +170,7 @@ export default function HeroSection({ selectedCategoryId, selectedSubcategoryId,
                         </Button>
                     </div>
 
-                    <div id="como-funciona" className="scroll-mt-24 border-t border-white/10 pt-5">
+                    <div id="como-funciona" className="scroll-mt-36 border-t border-white/10 pt-5">
                         <p className="text-xs font-bold uppercase tracking-wide text-[#D2FC31] mb-3">Cómo funciona</p>
                         <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                             {STEPS.map((step, index) => (

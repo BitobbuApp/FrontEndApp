@@ -3,6 +3,7 @@ import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import NavigationTracker from '@/lib/NavigationTracker'
+import ScrollToTop from '@/lib/ScrollToTop'
 import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
@@ -190,6 +191,7 @@ function App() {
           <Router>
             <AppMetadataBootstrap />
             <GlobalSocketManager />
+            <ScrollToTop />
             <NavigationTracker />
             <AuthenticatedApp />
           </Router>

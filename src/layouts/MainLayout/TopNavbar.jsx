@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import UserMenu from './UserMenu';
 import { MENU_ITEMS } from './Sidebar';
 import TutorialMenuButton from '@/features/onboarding/components/TutorialMenuButton';
+import SupportWhatsAppLink from '@/components/shared/SupportWhatsAppLink';
 import {
     markNotificationRead,
     markAllNotificationsRead,
@@ -142,6 +143,9 @@ export default function TopNavbar({
 
                     {/* Guided Tutorials / Replay Menu */}
                     <TutorialMenuButton />
+
+                    {/* WhatsApp Support Channel (mobile top bar; desktop uses sidebar + floating button) */}
+                    <SupportWhatsAppLink variant="navbar" className="lg:hidden" />
 
                     {/* User Menu */}
                     <UserMenu user={user} myCompany={myCompany} />
