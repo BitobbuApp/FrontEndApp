@@ -7,6 +7,7 @@ import {
     ChevronUp,
     Loader2,
     Paperclip,
+    Plus,
     SlidersHorizontal,
     Sparkles,
     Upload,
@@ -31,6 +32,11 @@ import useAppMetadata, { findOptionValueByLabel } from '@/features/appMetadata/h
 import SubcategorySelect from '@/features/appMetadata/components/SubcategorySelect';
 import { useCategorySubcategoryHandlers } from '@/features/appMetadata/hooks/useCategorySubcategoryHandlers';
 import { productsApi } from '@/features/profile/services/productsApi';
+import { InfoTooltip } from '@/components/shared/InfoTooltip';
+import {
+    validatePricingTiers,
+    getNextTierMinQuantity,
+} from '@/features/profile/utils/pricingTiersValidation';
 
 export default function OnboardingFirstProductPage() {
     const navigate = useNavigate();
@@ -43,6 +49,37 @@ export default function OnboardingFirstProductPage() {
     const state = location.state || {};
     const [showOptional, setShowOptional] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState([]);
+    const [pricingTiers, setPricingTiers] = useState([]);
+
+    const liveTierValidation = validatePricingTiers(pricingTiers, { strict: false });
+    const strictTierValidation = validatePricingTiers(pricingTiers, { strict: true });
+
+    const addTier = () => {
+        if (pricingTiers.length > 0) {
+            const last = pricingTiers[pricingTiers.length - 1];
+            if (!String(last.max_quantity ?? '').trim()) {
+                toast.error(
+                    `Define una cantidad máxima en el Rango #${pricingTiers.length} antes de añadir otro rango.`
+                );
+                return;
+            }
+            if (!strictTierValidation.valid) {
+                toast.error(strictTierValidation.firstError);
+                return;
+            }
+        }
+        const suggestedMin = getNextTierMinQuantity(pricingTiers);
+        setPricingTiers((prev) => [
+            ...prev,
+            { min_quantity: suggestedMin, max_quantity: '', price_usd: '' },
+        ]);
+    };
+    const removeTier = (idx) =>
+        setPricingTiers((prev) => prev.filter((_, i) => i !== idx));
+    const updateTier = (idx, field, value) =>
+        setPricingTiers((prev) =>
+            prev.map((tier, i) => (i === idx ? { ...tier, [field]: value } : tier))
+        );
     const [form, setForm] = useState({
         name: '',
         category_id: state.sectorId ? String(state.sectorId) : '',
@@ -151,6 +188,11 @@ export default function OnboardingFirstProductPage() {
             toast.error('Ingresa un pedido mínimo (MOQ) mayor o igual a 1');
             return;
         }
+        if (pricingTiers.length > 0 && !strictTierValidation.valid) {
+            setShowOptional(true);
+            toast.error(strictTierValidation.firstError);
+            return;
+        }
 
         const formData = new FormData();
         formData.append('name', form.name.trim());
@@ -164,6 +206,18 @@ export default function OnboardingFirstProductPage() {
         if (myCompany?.id || user?.company_id) {
             formData.append('company_id', myCompany?.id || user?.company_id);
         }
+        if (pricingTiers.length > 0) {
+            const formattedTiers = pricingTiers
+                .filter((t) => t.min_quantity && t.price_usd)
+                .map((t) => ({
+                    min_quantity: Number(t.min_quantity),
+                    max_quantity: t.max_quantity ? Number(t.max_quantity) : null,
+                    price_usd: Number(t.price_usd),
+                }));
+            if (formattedTiers.length > 0) {
+                formData.append('pricing_tiers', JSON.stringify(formattedTiers));
+            }
+        }
         selectedFiles.forEach((item) => {
             formData.append('files', item.file);
         });
@@ -175,8 +229,11 @@ export default function OnboardingFirstProductPage() {
         navigate('/PosiblesClientes', { replace: true });
     };
 
+    const hasValidPricingTier = pricingTiers.some((t) => t.min_quantity && t.price_usd);
+
     const completedOptionalCount = [
         selectedFiles.length > 0,
+        hasValidPricingTier,
         Boolean(form.subcategory_id),
         Boolean(form.description.trim()),
     ].filter(Boolean).length;
@@ -220,8 +277,9 @@ export default function OnboardingFirstProductPage() {
                     >
                         {/* 1. ¿Qué producto vendes? */}
                         <div className="space-y-2">
-                            <Label className="text-sm font-semibold text-slate-800">
-                                ¿Qué producto vendes? <span className="text-red-500">*</span>
+                            <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                <span>¿Qué producto vendes? <span className="text-red-500">*</span></span>
+                                <InfoTooltip content="Escribe un nombre comercial claro, tal como los compradores buscarían este producto en el Marketplace." />
                             </Label>
                             <Input
                                 value={form.name}
@@ -233,8 +291,9 @@ export default function OnboardingFirstProductPage() {
 
                         {/* 2. Categoría / Rubro (obligatoria, preseleccionada del sector) */}
                         <div className="space-y-2">
-                            <Label className="text-sm font-semibold text-slate-800">
-                                Categoría / Rubro <span className="text-red-500">*</span>
+                            <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                <span>Categoría / Rubro <span className="text-red-500">*</span></span>
+                                <InfoTooltip content="Categoría donde aparecerá tu producto en el Marketplace. La sugerimos según el rubro de tu empresa, pero puedes cambiarla si pertenece a otra categoría." />
                             </Label>
                             <Select value={form.category_id} onValueChange={onCategoryChange}>
                                 <SelectTrigger className="h-11">
@@ -253,8 +312,9 @@ export default function OnboardingFirstProductPage() {
                         {/* 3. Precio unitario + Unidad */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label className="text-sm font-semibold text-slate-800">
-                                    Precio unitario (USD) <span className="text-red-500">*</span>
+                                <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                    <span>Precio unitario (USD) <span className="text-red-500">*</span></span>
+                                    <InfoTooltip content="Precio de referencia por unidad en dólares. Luego podrás configurar precios escalonados por volumen desde Mi Vitrina." />
                                 </Label>
                                 <Input
                                     type="number"
@@ -267,7 +327,10 @@ export default function OnboardingFirstProductPage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-sm font-semibold text-slate-800">Unidad</Label>
+                                <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                    <span>Unidad</span>
+                                    <InfoTooltip content="Presentación o unidad de venta a la que corresponde el precio unitario (unidad, caja, saco, kg, etc.)." />
+                                </Label>
                                 <Select value={form.unit_id} onValueChange={(v) => set('unit_id', v)}>
                                     <SelectTrigger className="h-11">
                                         <SelectValue placeholder="Unidad" />
@@ -285,8 +348,9 @@ export default function OnboardingFirstProductPage() {
 
                         {/* 4. Pedido mínimo (MOQ) */}
                         <div className="space-y-2">
-                            <Label className="text-sm font-semibold text-slate-800">
-                                Pedido mínimo (MOQ) <span className="text-red-500">*</span>
+                            <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                <span>Pedido mínimo (MOQ) <span className="text-red-500">*</span></span>
+                                <InfoTooltip content="Cantidad mínima que un comprador debe solicitar para acceder a este precio mayorista." />
                             </Label>
                             <Input
                                 type="number"
@@ -323,7 +387,7 @@ export default function OnboardingFirstProductPage() {
                                             )}
                                         </div>
                                         <p className="text-xs text-slate-500 truncate">
-                                            Fotos del producto, subcategoría o descripción
+                                            Fotos, precios por volumen, subcategoría o descripción
                                         </p>
                                     </div>
                                 </div>
@@ -340,7 +404,8 @@ export default function OnboardingFirstProductPage() {
                                     <div className="space-y-2">
                                         <Label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                                             <Paperclip className="w-3.5 h-3.5 text-slate-400" />
-                                            Fotos del producto (opcional)
+                                            <span>Fotos del producto (opcional)</span>
+                                            <InfoTooltip content="Los productos con fotos reales reciben más consultas. Puedes subir hasta 4 imágenes (JPG, PNG o WEBP)." />
                                         </Label>
                                         <div className="flex gap-3 overflow-x-auto pb-1">
                                             {selectedFiles.map((item, idx) => (
@@ -385,9 +450,144 @@ export default function OnboardingFirstProductPage() {
                                         </div>
                                     </div>
 
+                                    {/* Optional volume pricing tiers */}
+                                    <div className="space-y-2.5 border-t border-slate-100 pt-3">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <Label className="flex items-center text-xs font-semibold text-slate-700">
+                                                <span>Precios por volumen (opcional)</span>
+                                                <InfoTooltip content="Define precios más bajos cuando un comprador pide mayores cantidades (ej: de 50 a 100 unidades a $10.00 c/u)." />
+                                            </Label>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={addTier}
+                                                className="h-8 rounded-lg px-2.5 text-xs font-semibold text-[#0B2046]"
+                                            >
+                                                <Plus className="w-3.5 h-3.5 mr-1" />
+                                                Añadir rango
+                                            </Button>
+                                        </div>
+
+                                        {pricingTiers.length > 0 && (
+                                            <div className="space-y-3">
+                                                {pricingTiers.map((tier, idx) => {
+                                                    const tierError = liveTierValidation.errorsByIndex[idx];
+                                                    const prevMax =
+                                                        idx > 0
+                                                            ? Number(pricingTiers[idx - 1]?.max_quantity)
+                                                            : null;
+                                                    const minAllowed =
+                                                        prevMax && Number.isInteger(prevMax)
+                                                            ? prevMax + 1
+                                                            : 1;
+                                                    return (
+                                                        <div
+                                                            key={idx}
+                                                            className={`rounded-xl border p-3 space-y-2.5 ${
+                                                                tierError
+                                                                    ? 'border-red-300 bg-red-50/40'
+                                                                    : 'border-slate-200 bg-slate-50/70'
+                                                            }`}
+                                                        >
+                                                            <div className="flex items-center justify-between">
+                                                                <span className="text-xs font-bold text-[#0B2046]">
+                                                                    Rango #{idx + 1}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeTier(idx)}
+                                                                    className="inline-flex items-center gap-1 text-xs font-medium text-red-500 hover:text-red-700"
+                                                                >
+                                                                    <X className="w-3.5 h-3.5" />
+                                                                    Quitar
+                                                                </button>
+                                                            </div>
+
+                                                            <div className="grid grid-cols-2 gap-2.5">
+                                                                <div className="space-y-1">
+                                                                    <Label className="text-[11px] font-semibold text-slate-600">
+                                                                        Cant. mínima *
+                                                                    </Label>
+                                                                    <Input
+                                                                        type="number"
+                                                                        min={minAllowed}
+                                                                        step="1"
+                                                                        inputMode="numeric"
+                                                                        placeholder={`Ej: ${minAllowed > 1 ? minAllowed : 10}`}
+                                                                        value={tier.min_quantity}
+                                                                        onChange={(e) =>
+                                                                            updateTier(idx, 'min_quantity', e.target.value)
+                                                                        }
+                                                                        className="h-10 bg-white text-sm"
+                                                                    />
+                                                                </div>
+                                                                <div className="space-y-1">
+                                                                    <Label className="text-[11px] font-semibold text-slate-600">
+                                                                        Cant. máxima (opc.)
+                                                                    </Label>
+                                                                    <Input
+                                                                        type="number"
+                                                                        min={tier.min_quantity || minAllowed}
+                                                                        step="1"
+                                                                        inputMode="numeric"
+                                                                        placeholder="Ej: 20"
+                                                                        value={tier.max_quantity}
+                                                                        onChange={(e) =>
+                                                                            updateTier(idx, 'max_quantity', e.target.value)
+                                                                        }
+                                                                        className="h-10 bg-white text-sm"
+                                                                    />
+                                                                </div>
+                                                            </div>
+
+                                                            <div className="space-y-1">
+                                                                <Label className="text-[11px] font-semibold text-slate-600">
+                                                                    Precio unitario en este rango (USD) *
+                                                                </Label>
+                                                                <div className="relative">
+                                                                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">
+                                                                        $
+                                                                    </span>
+                                                                    <Input
+                                                                        type="number"
+                                                                        min="0"
+                                                                        step="0.01"
+                                                                        inputMode="decimal"
+                                                                        placeholder="Ej: 12.00"
+                                                                        value={tier.price_usd}
+                                                                        onChange={(e) =>
+                                                                            updateTier(idx, 'price_usd', e.target.value)
+                                                                        }
+                                                                        className="h-10 bg-white pl-7 text-sm"
+                                                                    />
+                                                                </div>
+                                                            </div>
+
+                                                            {tierError ? (
+                                                                <p className="text-[11px] font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                                                                    {tierError}
+                                                                </p>
+                                                            ) : tier.min_quantity && tier.price_usd ? (
+                                                                <p className="text-[11px] font-medium text-[#0B2046] bg-[#D2FC31]/25 rounded-lg px-2.5 py-1.5">
+                                                                    {tier.max_quantity
+                                                                        ? `De ${tier.min_quantity} a ${tier.max_quantity} unidades → $${Number(tier.price_usd).toFixed(2)} USD c/u`
+                                                                        : `Desde ${tier.min_quantity} unidades en adelante → $${Number(tier.price_usd).toFixed(2)} USD c/u`}
+                                                                </p>
+                                                            ) : null}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+
                                     {/* Subcategory */}
                                     <div className="space-y-2">
-                                        <Label className="text-xs font-semibold text-slate-700">Subcategoría</Label>
+                                        <Label className="flex items-center text-xs font-semibold text-slate-700">
+                                            <span>Subcategoría</span>
+                                            <InfoTooltip content="Opcional: ayuda a clasificar con mayor precisión tu producto dentro del catálogo." />
+                                        </Label>
                                         <SubcategorySelect
                                             categoryValue={form.category_id}
                                             value={form.subcategory_id}
@@ -397,7 +597,10 @@ export default function OnboardingFirstProductPage() {
 
                                     {/* Description */}
                                     <div className="space-y-2">
-                                        <Label className="text-xs font-semibold text-slate-700">Descripción breve</Label>
+                                        <Label className="flex items-center text-xs font-semibold text-slate-700">
+                                            <span>Descripción breve</span>
+                                            <InfoTooltip content="Especifica marca, empaque, disponibilidad o tiempos estimados de despacho." />
+                                        </Label>
                                         <Textarea
                                             value={form.description}
                                             onChange={(e) => set('description', e.target.value)}
