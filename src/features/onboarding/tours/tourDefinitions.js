@@ -211,6 +211,34 @@ export function getTourSteps(moduleName, role) {
 }
 
 /**
+ * Minimal 2-step quick-start tour for first-time RFQ creation (Ticket #60).
+ */
+export function getRfqQuickStartSteps() {
+    return [
+        {
+            element: '[data-tour="rfq-product-input"]',
+            popover: {
+                title: '¿Qué necesitas cotizar?',
+                description:
+                    'Indica el producto o insumo, su categoría, la cantidad y el estado de entrega. Los demás detalles son opcionales.',
+                side: 'bottom',
+                align: 'start',
+            },
+        },
+        {
+            element: '[data-tour="rfq-submit-btn"]',
+            popover: {
+                title: 'Publica tu cotización',
+                description:
+                    'Al pulsar aquí enviaremos tu solicitud a proveedores compatibles para que recibas ofertas rápido.',
+                side: 'top',
+                align: 'end',
+            },
+        },
+    ];
+}
+
+/**
  * Filters steps so any DOM element not currently present in the viewport/DOM is skipped cleanly.
  */
 export function resolveAvailableSteps(rawSteps) {

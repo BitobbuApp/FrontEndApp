@@ -8,13 +8,15 @@ import useAppMetadata, {
     findOptionValueByLabel,
 } from '@/features/appMetadata/hooks/useAppMetadata';
 
+const RFQ_DRAFT_STORAGE_KEY = 'bitobbu_rfq_draft';
+
 const DEFAULT_PRODUCT_FORM = {
     product_service: '',
     category_id: '',
     subcategory_id: '',
     quantity: '',
     unit_id: '',
-    country_id: '',
+    country_id: '1',
     state_id: '',
     city_id: '',
     payment_condition_id: '',
@@ -29,7 +31,7 @@ const DEFAULT_SERVICE_FORM = {
     description: '',
     execution_date: '',
     reach_service: '',
-    country_id: '',
+    country_id: '1',
     state_id: '',
     city_id: '',
     payment_condition_id: '',
@@ -51,6 +53,44 @@ export default function useRequestForm() {
     const location = useLocation();
     const [directOffer, setDirectOffer] = useState(() => (isEditing ? null : location.state?.offer || null));
     const directOfferPrefilled = useRef(false);
+    const draftRestored = useRef(false);
+
+    // Restore saved draft when arriving with ?resume=1 (and not editing / not direct offer)
+    useEffect(() => {
+        if (isEditing || directOffer || draftRestored.current) return;
+        const params = new URLSearchParams(location.search);
+        if (params.get('resume') !== '1') return;
+
+        draftRestored.current = true;
+        try {
+            const raw = localStorage.getItem(RFQ_DRAFT_STORAGE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+                setProductForm((prev) => ({ ...prev, ...parsed, country_id: '1' }));
+            }
+        } catch {
+            // ignore corrupted draft
+        }
+    }, [isEditing, directOffer, location.search]);
+
+    // Persist lightweight draft while creating a standard RFQ
+    useEffect(() => {
+        if (isEditing || directOffer) return;
+        const hasAnyValue = Boolean(
+            productForm.product_service?.trim() ||
+            productForm.category_id ||
+            productForm.quantity ||
+            productForm.state_id ||
+            productForm.description?.trim()
+        );
+        if (!hasAnyValue) return;
+        try {
+            localStorage.setItem(RFQ_DRAFT_STORAGE_KEY, JSON.stringify(productForm));
+        } catch {
+            // ignore storage errors
+        }
+    }, [isEditing, directOffer, productForm]);
 
     const {
         categoryOptions,
@@ -192,6 +232,11 @@ export default function useRequestForm() {
             return requestsApi.createRequest(formData);
         },
         onSuccess: () => {
+            try {
+                localStorage.removeItem(RFQ_DRAFT_STORAGE_KEY);
+            } catch {
+                // ignore storage errors
+            }
             queryClient.invalidateQueries({ queryKey: ['requests'] });
             if (isEditing) {
                 toast.success('Solicitud actualizada');
@@ -235,13 +280,23 @@ export default function useRequestForm() {
         const form = requestType === 'Producto' ? productForm : serviceForm;
 
         if (!form.product_service?.trim()) {
-            toast.error(`El nombre del ${requestType} es requerido`);
+            toast.error('Indica qué producto o insumo necesitas');
             return;
         }
 
-        if (requestType === 'Producto' && !productForm.quantity) {
-            toast.error('La cantidad es requerida');
-            return;
+        if (requestType === 'Producto') {
+            if (!productForm.category_id) {
+                toast.error('Selecciona una categoría para conectar con proveedores');
+                return;
+            }
+            if (!productForm.quantity || Number(productForm.quantity) <= 0) {
+                toast.error('Ingresa una cantidad mayor a 0');
+                return;
+            }
+            if (!productForm.state_id) {
+                toast.error('Selecciona dónde entregar');
+                return;
+            }
         }
 
         if (requestType === 'Servicio' && !serviceForm.description?.trim()) {
