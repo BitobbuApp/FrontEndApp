@@ -67,11 +67,11 @@ const AuthenticatedApp = () => {
   const { isLoading: isLoadingCompany } = useMyCompany();
   const [minLoading, setMinLoading] = useState(true);
 
-  useEffect(() => {
-    const hasPendingOnboarding =
-      window.location.pathname.startsWith('/onboarding/') ||
-      Boolean(sessionStorage.getItem('bitobbu_pending_onboarding'));
+  const hasPendingOnboarding =
+    window.location.pathname.startsWith('/onboarding/') ||
+    Boolean(sessionStorage.getItem('bitobbu_pending_onboarding'));
 
+  useEffect(() => {
     if (hasPendingOnboarding) {
       setMinLoading(false);
       return;
@@ -95,9 +95,11 @@ const AuthenticatedApp = () => {
       }, 3000);
       return () => clearTimeout(timer);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, hasPendingOnboarding]);
 
-  if (minLoading || isLoadingPublicSettings || isLoadingAuth || (isAuthenticated && isLoadingCompany)) {
+  const shouldWaitCompany = isAuthenticated && isLoadingCompany && !hasPendingOnboarding;
+
+  if (minLoading || isLoadingPublicSettings || isLoadingAuth || shouldWaitCompany) {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-background z-[9999]">
         <div className="flex flex-col items-center gap-6">

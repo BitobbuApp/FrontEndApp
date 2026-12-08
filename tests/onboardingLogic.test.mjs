@@ -95,15 +95,29 @@ describe('Onboarding role segmentation & state rules', () => {
         assert.equal(buyerChecklist.role, 'buyer');
         assert.equal(buyerChecklist.percentage, 100);
         assert.equal(buyerChecklist.isComplete, true);
+
+        const buyerChecklistByRequest = computeProfileChecklist(completeBuyer, {
+            requestsCount: 1,
+        });
+        assert.equal(buyerChecklistByRequest.percentage, 100);
+        assert.equal(buyerChecklistByRequest.isComplete, true);
     });
 
-    test('getTourSteps tailors welcome_nav steps by role', () => {
+    test('getTourSteps tailors welcome_nav steps by role and provides mobile targets', () => {
         const buyerSteps = getTourSteps(ONBOARDING_MODULES.WELCOME_NAV, 'buyer');
-        assert.ok(buyerSteps.some((s) => s.element === '[data-tour="nav-Requests"]'));
+        const buyerMarketplace = buyerSteps.find((s) => s.element === '[data-tour="nav-Marketplace"]');
+        const buyerRequests = buyerSteps.find((s) => s.element === '[data-tour="nav-Requests"]');
+        const buyerConfig = buyerSteps.find((s) => s.element === '[data-tour="nav-Configuracion"]');
+        assert.ok(buyerRequests);
+        assert.equal(buyerMarketplace?.mobileElement, '[data-tour="mobile-nav-Marketplace"]');
+        assert.equal(buyerRequests?.mobileElement, '[data-tour="mobile-nav-Requests"]');
+        assert.equal(buyerConfig?.mobileElement, '[data-tour="user-menu-trigger"]');
         assert.ok(!buyerSteps.some((s) => s.element === '[data-tour="nav-Perfil"]'));
 
         const supplierSteps = getTourSteps(ONBOARDING_MODULES.WELCOME_NAV, 'supplier');
+        const supplierProspects = supplierSteps.find((s) => s.element === '[data-tour="nav-PosiblesClientes"]');
         assert.ok(supplierSteps.some((s) => s.element === '[data-tour="nav-Perfil"]'));
+        assert.equal(supplierProspects?.mobileElement, '[data-tour="mobile-nav-PosiblesClientes"]');
         assert.ok(!supplierSteps.some((s) => s.element === '[data-tour="nav-Requests"]'));
     });
 

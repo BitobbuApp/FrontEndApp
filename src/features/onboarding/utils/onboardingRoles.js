@@ -76,7 +76,7 @@ export function shouldAutoStartTour(statusMap, role, moduleName) {
 /**
  * Computes the dynamic profile setup checklist items based on real company data + role.
  */
-export function computeProfileChecklist(company, { productsCount = 0, statusMap = {} } = {}) {
+export function computeProfileChecklist(company, { productsCount = 0, requestsCount = 0, statusMap = {} } = {}) {
     const role = resolveCompanyRole(company);
     if (!company || role === 'none') {
         return {
@@ -146,12 +146,15 @@ export function computeProfileChecklist(company, { productsCount = 0, statusMap 
     }
 
     if (role === 'buyer' || role === 'both') {
+        const hasCreatedRequest =
+            (requestsCount || company.requests_count || company.request_count || 0) > 0;
         items.push({
             id: 'explore_marketplace',
-            label: 'Explora el Marketplace y aprende a cotizar',
-            completed: Boolean(statusMap?.[ONBOARDING_MODULES.BUYER_MARKETPLACE]?.has_completed_tutorial),
-            route: '/Marketplace',
-            tourModule: ONBOARDING_MODULES.BUYER_MARKETPLACE,
+            label: 'Crea tu primera solicitud de cotización',
+            completed:
+                hasCreatedRequest ||
+                Boolean(statusMap?.[ONBOARDING_MODULES.BUYER_MARKETPLACE]?.has_completed_tutorial),
+            route: '/Requests/new',
         });
     }
 

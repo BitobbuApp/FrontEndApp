@@ -25,11 +25,12 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useMyCompany } from '@/features/settings/hooks/useMyCompany';
-import useAppMetadata, { findOptionValueByLabel } from '@/features/appMetadata/hooks/useAppMetadata';
+import useAppMetadata from '@/features/appMetadata/hooks/useAppMetadata';
 import SubcategorySelect from '@/features/appMetadata/components/SubcategorySelect';
 import { useCategorySubcategoryHandlers } from '@/features/appMetadata/hooks/useCategorySubcategoryHandlers';
 import FileUpload from '@/features/requests/components/FileUpload';
 import { requestsApi } from '@/features/requests/services/requestsApi';
+import { InfoTooltip } from '@/components/shared/InfoTooltip';
 
 const VENEZUELA_ID = '1';
 
@@ -72,20 +73,8 @@ export default function OnboardingFirstQuotePage() {
         setForm((prev) => (prev.unit_id ? prev : { ...prev, unit_id: defaultUnitOption.value }));
     }, [defaultUnitOption?.value]);
 
-    // Inherit category automatically from the company's sector chosen during registration
-    useEffect(() => {
-        if (form.category_id) return;
-        if (state.sectorId) {
-            setForm((prev) => ({ ...prev, category_id: String(state.sectorId) }));
-            return;
-        }
-        if (myCompany?.sector && categoryOptions.length > 0) {
-            const matched = findOptionValueByLabel(categoryOptions, myCompany.sector);
-            if (matched) {
-                setForm((prev) => ({ ...prev, category_id: matched }));
-            }
-        }
-    }, [categoryOptions, form.category_id, myCompany?.sector, state.sectorId]);
+    // Nota: NO preseleccionamos la categoría con el sector de la empresa porque una empresa
+    // puede cotizar productos de un rubro distinto al suyo (ej. empresa de alimentos cotizando IT).
 
     const handleFileChange = (e) => {
         const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -114,6 +103,7 @@ export default function OnboardingFirstQuotePage() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['requests'] });
+            queryClient.invalidateQueries({ queryKey: ['layoutRequestsCount'] });
             toast.success('¡Tu primera cotización fue publicada! Pronto recibirás ofertas.');
             navigate('/Requests', { replace: true });
         },
@@ -209,8 +199,9 @@ export default function OnboardingFirstQuotePage() {
                     >
                         {/* 1. ¿Qué necesitas? */}
                         <div className="space-y-2">
-                            <Label className="text-sm font-semibold text-slate-800">
-                                ¿Qué necesitas? <span className="text-red-500">*</span>
+                            <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                <span>¿Qué necesitas? <span className="text-red-500">*</span></span>
+                                <InfoTooltip content="Escribe el producto o insumo que buscas cotizar. Mientras más específico seas (marca, medida o presentación), mejores ofertas recibirás." />
                             </Label>
                             <Input
                                 value={form.product_service}
@@ -220,14 +211,15 @@ export default function OnboardingFirstQuotePage() {
                             />
                         </div>
 
-                        {/* 2. Categoría / Rubro (obligatoria, preseleccionada del sector) */}
+                        {/* 2. Categoría / Rubro (obligatoria, elegida por el usuario) */}
                         <div className="space-y-2">
-                            <Label className="text-sm font-semibold text-slate-800">
-                                Categoría / Rubro <span className="text-red-500">*</span>
+                            <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                <span>Categoría de lo que buscas <span className="text-red-500">*</span></span>
+                                <InfoTooltip content="Selecciona la categoría del producto que necesitas comprar (puede ser distinta al rubro de tu empresa). Así conectamos tu solicitud con los proveedores indicados." />
                             </Label>
                             <Select value={form.category_id} onValueChange={onCategoryChange}>
                                 <SelectTrigger className="h-11">
-                                    <SelectValue placeholder="Seleccionar categoría" />
+                                    <SelectValue placeholder="Seleccionar categoría del producto" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {categoryOptions.map((category) => (
@@ -242,8 +234,9 @@ export default function OnboardingFirstQuotePage() {
                         {/* 3. Cantidad + Unidad de medida */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label className="text-sm font-semibold text-slate-800">
-                                    Cantidad <span className="text-red-500">*</span>
+                                <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                    <span>Cantidad <span className="text-red-500">*</span></span>
+                                    <InfoTooltip content="Indica el volumen aproximado que necesitas comprar. Los proveedores usan este dato para cotizarte precios por volumen." />
                                 </Label>
                                 <Input
                                     type="number"
@@ -255,7 +248,10 @@ export default function OnboardingFirstQuotePage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-sm font-semibold text-slate-800">Unidad de medida</Label>
+                                <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                    <span>Unidad de medida</span>
+                                    <InfoTooltip content="Elige cómo se mide o empaqueta el producto (unidades, cajas, kg, litros, etc.)." />
+                                </Label>
                                 <Select value={form.unit_id} onValueChange={(v) => set('unit_id', v)}>
                                     <SelectTrigger className="h-11">
                                         <SelectValue placeholder="Unidad" />
@@ -273,8 +269,9 @@ export default function OnboardingFirstQuotePage() {
 
                         {/* 4. ¿Dónde entregar? */}
                         <div className="space-y-2">
-                            <Label className="text-sm font-semibold text-slate-800">
-                                ¿Dónde entregar? <span className="text-red-500">*</span>
+                            <Label className="flex items-center text-sm font-semibold text-slate-800">
+                                <span>¿Dónde entregar? <span className="text-red-500">*</span></span>
+                                <InfoTooltip content="Selecciona el estado de Venezuela donde necesitas recibir el pedido para encontrar proveedores con cobertura en tu zona." />
                             </Label>
                             <Select
                                 disabled={isLoadingStates}
@@ -335,7 +332,8 @@ export default function OnboardingFirstQuotePage() {
                                     <div className="space-y-1">
                                         <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-2">
                                             <Paperclip className="w-3.5 h-3.5 text-slate-400" />
-                                            Foto o archivo de referencia (opcional)
+                                            <span>Foto o archivo de referencia (opcional)</span>
+                                            <InfoTooltip content="Sube una foto, ficha técnica o lista en PDF para que los proveedores coticen con mayor precisión." />
                                         </p>
                                         <FileUpload
                                             files={files}
@@ -346,7 +344,10 @@ export default function OnboardingFirstQuotePage() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label className="text-xs font-semibold text-slate-700">Subcategoría</Label>
+                                        <Label className="flex items-center text-xs font-semibold text-slate-700">
+                                            <span>Subcategoría</span>
+                                            <InfoTooltip content="Opcional: afina aún más el tipo de producto dentro de la categoría elegida." />
+                                        </Label>
                                         <SubcategorySelect
                                             categoryValue={form.category_id}
                                             value={form.subcategory_id}
@@ -356,8 +357,9 @@ export default function OnboardingFirstQuotePage() {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label className="text-xs font-semibold text-slate-700">
-                                                Condición de pago preferida
+                                            <Label className="flex items-center text-xs font-semibold text-slate-700">
+                                                <span>Condición de pago preferida</span>
+                                                <InfoTooltip content="Indica cómo prefieres pagar (contado, crédito, transferencia, etc.) para filtrar ofertas compatibles." />
                                             </Label>
                                             <Select
                                                 value={form.payment_condition_id}
@@ -376,8 +378,9 @@ export default function OnboardingFirstQuotePage() {
                                             </Select>
                                         </div>
                                         <div className="space-y-2">
-                                            <Label className="text-xs font-semibold text-slate-700">
-                                                Fecha límite de cotizaciones
+                                            <Label className="flex items-center text-xs font-semibold text-slate-700">
+                                                <span>Fecha límite de cotizaciones</span>
+                                                <InfoTooltip content="Fecha máxima hasta la que deseas recibir propuestas de proveedores para esta solicitud." />
                                             </Label>
                                             <div className="relative">
                                                 <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none text-slate-400" />
@@ -392,8 +395,9 @@ export default function OnboardingFirstQuotePage() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label className="text-xs font-semibold text-slate-700">
-                                            Descripción adicional
+                                        <Label className="flex items-center text-xs font-semibold text-slate-700">
+                                            <span>Descripción adicional</span>
+                                            <InfoTooltip content="Agrega detalles útiles como marcas preferidas, normas de calidad o condiciones especiales de entrega." />
                                         </Label>
                                         <Textarea
                                             value={form.description}

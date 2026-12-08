@@ -238,6 +238,7 @@ export default function useRequestForm() {
                 // ignore storage errors
             }
             queryClient.invalidateQueries({ queryKey: ['requests'] });
+            queryClient.invalidateQueries({ queryKey: ['layoutRequestsCount'] });
             if (isEditing) {
                 toast.success('Solicitud actualizada');
             } else if (directOffer) {

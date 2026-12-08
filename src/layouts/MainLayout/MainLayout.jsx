@@ -55,6 +55,7 @@ export default function MainLayout({ children, currentPageName }) {
         <OnboardingProvider
             myCompany={myCompany}
             productsCount={liveProductsCount}
+            requestsCount={solicitudesCount}
         >
             <OnboardingWelcomeTrigger ready={Boolean(myCompany?.id)} />
             <div className="min-h-screen bg-muted/50 dark:bg-slate-950">
