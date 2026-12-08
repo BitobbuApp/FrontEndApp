@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, ArrowRight, ArrowLeft, Building2, Store, Repeat } from 'lucide-react';
+import { Check, ArrowRight, ArrowLeft, Building2, Store, Repeat, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -155,11 +155,33 @@ export default function RegisterWizard({ onGoToLogin }) {
             delete payload.confirm_password;
             delete payload.accepted_terms;
 
+            const onboardingState = {
+                tradeName: form.trade_name,
+                canBuy: payload.can_buy,
+                canSell: payload.can_sell,
+                sectorId: form.sector_id,
+                stateId: form.state_id,
+            };
+
+            try {
+                sessionStorage.setItem('bitobbu_pending_onboarding', JSON.stringify(onboardingState));
+            } catch {
+                // ignore storage errors
+            }
+
             await register(payload);
-            
-            // Redirect to marketplace automatically
-            navigate('/Marketplace');
+
+            // Transition smoothly to role-differentiated onboarding (Ticket #63)
+            navigate('/onboarding/preparando', {
+                replace: true,
+                state: onboardingState,
+            });
         } catch (err) {
+            try {
+                sessionStorage.removeItem('bitobbu_pending_onboarding');
+            } catch {
+                // ignore storage errors
+            }
             setError(err.message || 'Error al registrar. Intenta de nuevo.');
         } finally {
             setIsLoading(false);
@@ -171,9 +193,34 @@ export default function RegisterWizard({ onGoToLogin }) {
 
     return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative">
+            {isLoading && (
+                <div
+                    role="status"
+                    aria-live="assertive"
+                    aria-busy="true"
+                    className="fixed inset-0 z-[100] bg-[#0B2046]/50 backdrop-blur-sm flex items-center justify-center p-4"
+                >
+                    <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-sm w-full p-8 text-center flex flex-col items-center">
+                        <div className="w-14 h-14 rounded-2xl bg-[#0B2046] flex items-center justify-center mb-5 shadow-md">
+                            <Loader2 className="w-7 h-7 text-[#D2FC31] animate-spin" />
+                        </div>
+                        <h3 className="text-xl font-extrabold text-[#0B2046]">
+                            Creando tu empresa...
+                        </h3>
+                        <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                            Estamos registrando tu cuenta y preparando tu espacio en Bitobbu. No cierres esta ventana.
+                        </p>
+                    </div>
+                </div>
+            )}
+
             <Link 
                 to="/" 
-                className="absolute top-4 left-4 sm:top-6 sm:left-6 lg:top-8 lg:left-8 flex items-center gap-2 text-slate-500 hover:text-[#0B2046] font-semibold transition-colors z-50 bg-white/80 backdrop-blur-sm py-2 px-3 sm:px-4 rounded-xl shadow-sm border border-slate-200"
+                onClick={(e) => {
+                    if (isLoading) e.preventDefault();
+                }}
+                aria-disabled={isLoading}
+                className={`absolute top-4 left-4 sm:top-6 sm:left-6 lg:top-8 lg:left-8 flex items-center gap-2 text-slate-500 hover:text-[#0B2046] font-semibold transition-colors z-50 bg-white/80 backdrop-blur-sm py-2 px-3 sm:px-4 rounded-xl shadow-sm border border-slate-200 ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
             >
                 <ArrowLeft className="w-5 h-5" />
                 <span className="hidden sm:inline">Volver</span>
@@ -542,12 +589,19 @@ export default function RegisterWizard({ onGoToLogin }) {
                                 <button
                                     type="button"
                                     onClick={prevStep}
-                                    className="font-bold text-slate-500 hover:text-[#0B2046] flex items-center gap-2 transition-colors"
+                                    disabled={isLoading}
+                                    className="font-bold text-slate-500 hover:text-[#0B2046] disabled:opacity-40 disabled:pointer-events-none flex items-center gap-2 transition-colors"
                                 >
                                     Atrás
                                 </button>
                             ) : (
-                                <Link to="/login" className="font-bold text-slate-500 hover:text-[#0B2046] transition-colors">
+                                <Link
+                                    to="/login"
+                                    onClick={(e) => {
+                                        if (isLoading) e.preventDefault();
+                                    }}
+                                    className={`font-bold text-slate-500 hover:text-[#0B2046] transition-colors ${isLoading ? 'pointer-events-none opacity-40' : ''}`}
+                                >
                                     Ya tengo cuenta
                                 </Link>
                             )}
@@ -558,7 +612,10 @@ export default function RegisterWizard({ onGoToLogin }) {
                                 className="h-12 px-8 bg-[#D2FC31] hover:bg-[#c4ed2d] text-[#0B2046] font-extrabold text-base rounded-xl transition-colors"
                             >
                                 {isLoading ? (
-                                    'Procesando...'
+                                    <span className="flex items-center gap-2">
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        Creando empresa...
+                                    </span>
                                 ) : (
                                     <span className="flex items-center gap-2">
                                         {step === 3 ? 'Comenzar ahora' : 'Siguiente'}

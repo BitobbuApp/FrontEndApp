@@ -22,17 +22,32 @@ const CHECKLIST_MINIMIZED_KEY = 'bitobbu_onboarding_checklist_minimized';
 
 const OnboardingContext = createContext(null);
 
-function waitForElement(selector, timeoutMs = 800) {
-    if (!selector || typeof document === 'undefined') {
+function resolveTargetElement(target) {
+    if (!target || typeof document === 'undefined') return null;
+    if (typeof target === 'function') {
+        try {
+            return target() || null;
+        } catch {
+            return null;
+        }
+    }
+    if (typeof target === 'string') {
+        return document.querySelector(target);
+    }
+    return target;
+}
+
+function waitForElement(target, timeoutMs = 800) {
+    if (!target || typeof document === 'undefined') {
         return Promise.resolve(true);
     }
-    if (document.querySelector(selector)) {
+    if (resolveTargetElement(target)) {
         return Promise.resolve(true);
     }
     return new Promise((resolve) => {
         const start = Date.now();
         const check = () => {
-            if (document.querySelector(selector)) {
+            if (resolveTargetElement(target)) {
                 resolve(true);
                 return;
             }
@@ -54,7 +69,7 @@ function splitRoute(route = '') {
     };
 }
 
-export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
+export function OnboardingProvider({ myCompany, productsCount = 0, requestsCount = 0, children }) {
     const { isAuthenticated, user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -148,6 +163,24 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
 
     useEffect(() => () => destroyActiveTour(), [destroyActiveTour]);
 
+    // Re-resolve active driver.js step when viewport crosses mobile <-> desktop (lg: 1024px)
+    useEffect(() => {
+        if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+        const mq = window.matchMedia('(min-width: 1024px)');
+        const handleBreakpointChange = () => {
+            const driverObj = activeDriverRef.current;
+            if (!driverObj) return;
+            const currentIdx = driverObj.getActiveIndex?.() ?? 0;
+            setTimeout(() => {
+                if (activeDriverRef.current === driverObj) {
+                    driverObj.moveTo(currentIdx);
+                }
+            }, 80);
+        };
+        mq.addEventListener?.('change', handleBreakpointChange);
+        return () => mq.removeEventListener?.('change', handleBreakpointChange);
+    }, []);
+
     const startTour = useCallback(
         (moduleName, { resume = false, isAuto = false, stepId = null } = {}) => {
             if (!eligibleModules.includes(moduleName)) return false;
@@ -182,7 +215,7 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
                     }
                     await waitForElement(step.element, 800);
                 } else if (step?.modal === 'add-product') {
-                    if (!step.element || !document.querySelector(step.element)) {
+                    if (!step.element || !resolveTargetElement(step.element)) {
                         window.dispatchEvent(new CustomEvent('bitobbu:open-add-product-modal'));
                     }
                     await waitForElement(step.element, 900);
@@ -425,8 +458,8 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
     );
 
     const checklist = useMemo(
-        () => computeProfileChecklist(myCompany, { productsCount, statusMap }),
-        [myCompany, productsCount, statusMap]
+        () => computeProfileChecklist(myCompany, { productsCount, requestsCount, statusMap }),
+        [myCompany, productsCount, requestsCount, statusMap]
     );
 
     const value = useMemo(
