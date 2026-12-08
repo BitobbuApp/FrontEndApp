@@ -23,6 +23,11 @@ export function getTourSteps(moduleName, role) {
                 },
                 {
                     element: '[data-tour="nav-Marketplace"]',
+                    mobileElement: '[data-tour="mobile-nav-Marketplace"]',
+                    mobilePopover: {
+                        side: 'top',
+                        align: 'start',
+                    },
                     popover: {
                         title: 'Marketplace B2B',
                         description: canSell
@@ -37,6 +42,14 @@ export function getTourSteps(moduleName, role) {
             if (canSell) {
                 steps.push({
                     element: '[data-tour="nav-Perfil"]',
+                    mobileElement: canBuy ? '[data-tour="mobile-nav-menu"]' : '[data-tour="user-menu-trigger"]',
+                    mobilePopover: {
+                        side: canBuy ? 'top' : 'bottom',
+                        align: 'end',
+                        description: canBuy
+                            ? 'Abre este menú para acceder a Mi Vitrina, Posibles Clientes y todas tus secciones de vendedor.'
+                            : 'Desde tu menú de perfil arriba a la derecha accedes a Mi Vitrina para publicar y editar tus productos.',
+                    },
                     popover: {
                         title: 'Mi Vitrina (Tus Productos)',
                         description:
@@ -47,6 +60,11 @@ export function getTourSteps(moduleName, role) {
                 });
                 steps.push({
                     element: '[data-tour="nav-PosiblesClientes"]',
+                    mobileElement: !canBuy ? '[data-tour="mobile-nav-PosiblesClientes"]' : undefined,
+                    mobilePopover: {
+                        side: 'top',
+                        align: 'center',
+                    },
                     popover: {
                         title: 'Posibles Clientes',
                         description:
@@ -60,6 +78,11 @@ export function getTourSteps(moduleName, role) {
             if (canBuy) {
                 steps.push({
                     element: '[data-tour="nav-Requests"]',
+                    mobileElement: '[data-tour="mobile-nav-Requests"]',
+                    mobilePopover: {
+                        side: 'top',
+                        align: 'center',
+                    },
                     popover: {
                         title: 'Mis Solicitudes',
                         description:
@@ -73,6 +96,13 @@ export function getTourSteps(moduleName, role) {
             steps.push(
                 {
                     element: '[data-tour="nav-Configuracion"]',
+                    mobileElement: '[data-tour="user-menu-trigger"]',
+                    mobilePopover: {
+                        side: 'bottom',
+                        align: 'end',
+                        description:
+                            'Toca tu avatar aquí arriba para abrir Configuración y completar tu perfil, datos fiscales, teléfono principal y verificación.',
+                    },
                     popover: {
                         title: 'Configuración de tu Empresa',
                         description:
@@ -382,12 +412,72 @@ export function getRfqQuickStartSteps() {
 }
 
 /**
- * Filters steps so any DOM element not currently present in the viewport/DOM is skipped cleanly.
- * Steps declaring `tab` or `modal` are preserved because their target element mounts dynamically.
+ * Checks whether a DOM element is actually rendered and visible (not display:none / 0x0).
+ */
+function isElementVisible(el) {
+    if (!el) return false;
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+            return false;
+        }
+    }
+    const rect = el.getBoundingClientRect?.();
+    if (!rect) return true;
+    return rect.width > 0 && rect.height > 0;
+}
+
+/**
+ * Resolves steps against the live DOM:
+ * - Centered modal steps (!step.element) and dynamic tab/modal steps are preserved.
+ * - If `step.element` is visible (desktop), it is used as-is.
+ * - Otherwise, if `step.mobileElement` is visible (mobile), it swaps in the mobile selector & popover config.
+ * - Any step whose target is hidden/absent is cleanly skipped (never highlighting (0, 0)).
  */
 export function resolveAvailableSteps(rawSteps) {
     if (typeof document === 'undefined') return rawSteps;
-    return rawSteps.filter(
-        (step) => !step.element || Boolean(step.tab) || Boolean(step.modal) || Boolean(document.querySelector(step.element))
-    );
+
+    const resolved = [];
+    for (const step of rawSteps) {
+        if (!step.element || Boolean(step.tab) || Boolean(step.modal)) {
+            resolved.push(step);
+            continue;
+        }
+
+        const primarySelector = step.element;
+        const mobileSelector = step.mobileElement;
+        const primaryEl = document.querySelector(primarySelector);
+        const mobileEl = mobileSelector ? document.querySelector(mobileSelector) : null;
+        const primaryVisible = isElementVisible(primaryEl);
+        const mobileVisible = isElementVisible(mobileEl);
+
+        if (!primaryVisible && !mobileVisible) {
+            continue;
+        }
+
+        if (mobileSelector) {
+            // Dynamic element resolver so crossing mobile <-> desktop breakpoints re-targets the visible element
+            resolved.push({
+                ...step,
+                element: () => {
+                    const livePrimary = document.querySelector(primarySelector);
+                    if (isElementVisible(livePrimary)) return livePrimary;
+                    const liveMobile = document.querySelector(mobileSelector);
+                    if (isElementVisible(liveMobile)) return liveMobile;
+                    return livePrimary || liveMobile || undefined;
+                },
+                popover: primaryVisible
+                    ? step.popover
+                    : {
+                          ...step.popover,
+                          ...(step.mobilePopover || {}),
+                      },
+            });
+            continue;
+        }
+
+        resolved.push(step);
+    }
+
+    return resolved;
 }

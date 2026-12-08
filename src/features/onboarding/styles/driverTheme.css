@@ -6,8 +6,8 @@
     padding: 1.5rem 1.65rem;
     box-shadow: 0 24px 55px -12px rgba(11, 32, 70, 0.34);
     border: 1px solid #e2e8f0;
-    min-width: 320px;
-    max-width: min(460px, calc(100vw - 2rem));
+    min-width: min(320px, calc(100vw - 1.5rem));
+    max-width: min(460px, calc(100vw - 1.5rem));
 }
 
 .driver-popover.bitobbu-driver-popover .driver-popover-title {
@@ -16,7 +16,7 @@
     font-weight: 800;
     color: #0b2046;
     margin-bottom: 0.6rem;
-    padding-right: 1.5rem;
+    padding-right: 1.75rem;
 }
 
 .driver-popover.bitobbu-driver-popover .driver-popover-description {
@@ -27,13 +27,23 @@
 
 .driver-popover.bitobbu-driver-popover .driver-popover-footer {
     margin-top: 1.25rem;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    align-items: center;
 }
 
 .driver-popover.bitobbu-driver-popover .driver-popover-progress-text {
     font-size: 0.825rem;
     font-weight: 700;
     color: #64748b;
+    white-space: nowrap;
+}
+
+.driver-popover.bitobbu-driver-popover .driver-popover-navigation-btns {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    flex-wrap: nowrap;
 }
 
 .driver-popover.bitobbu-driver-popover button.driver-popover-next-btn {
@@ -45,6 +55,8 @@
     font-weight: 700;
     text-shadow: none;
     padding: 0.55rem 1.15rem;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .driver-popover.bitobbu-driver-popover button.driver-popover-next-btn:hover {
@@ -60,6 +72,13 @@
     font-weight: 600;
     text-shadow: none;
     padding: 0.55rem 1rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Hide disabled "Anterior" on step 1 to avoid clutter and wasted width */
+.driver-popover.bitobbu-driver-popover button.driver-popover-prev-btn.driver-popover-btn-disabled {
+    display: none !important;
 }
 
 .driver-popover.bitobbu-driver-popover button.driver-popover-close-btn {
@@ -83,12 +102,66 @@
     text-shadow: none;
     padding: 0.5rem 0.65rem;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .driver-popover.bitobbu-driver-popover button.bitobbu-driver-skip-btn:hover {
     color: #0b2046;
     background-color: #f1f5f9;
+}
+
+/* Mobile-first responsive layout for driver.js popovers (< 640px) */
+@media (max-width: 639px) {
+    .driver-popover.bitobbu-driver-popover {
+        padding: 1.15rem 1.2rem;
+        border-radius: 1.125rem;
+        min-width: min(280px, calc(100vw - 1.5rem));
+        max-width: calc(100vw - 1.5rem);
+    }
+
+    .driver-popover.bitobbu-driver-popover .driver-popover-title {
+        font-size: 1.1rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .driver-popover.bitobbu-driver-popover .driver-popover-description {
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+
+    .driver-popover.bitobbu-driver-popover .driver-popover-footer {
+        flex-direction: column;
+        align-items: stretch;
+        margin-top: 1rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid #f1f5f9;
+        gap: 0.65rem;
+    }
+
+    .driver-popover.bitobbu-driver-popover .driver-popover-progress-text {
+        font-size: 0.78rem;
+        text-align: left;
+    }
+
+    .driver-popover.bitobbu-driver-popover .driver-popover-navigation-btns {
+        width: 100%;
+        justify-content: flex-end;
+        gap: 0.45rem;
+    }
+
+    .driver-popover.bitobbu-driver-popover button.bitobbu-driver-skip-btn {
+        margin-right: auto;
+        padding: 0.5rem 0.4rem;
+        font-size: 0.825rem;
+    }
+
+    .driver-popover.bitobbu-driver-popover button.driver-popover-prev-btn,
+    .driver-popover.bitobbu-driver-popover button.driver-popover-next-btn {
+        padding: 0.55rem 0.9rem;
+        font-size: 0.84rem;
+    }
 }
 
 /* Ensure driver.js popover stays clickable even when a Radix Dialog modal locks body pointer-events */

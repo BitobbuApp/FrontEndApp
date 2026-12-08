@@ -24,7 +24,7 @@ export default function UserMenu({ user, myCompany }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2 pl-2 pr-3">
+                <Button variant="ghost" data-tour="user-menu-trigger" className="flex items-center gap-2 pl-2 pr-3">
                     <Avatar className="w-8 h-8">
                         <AvatarImage src={myCompany?.logo_url} />
                         <AvatarFallback className="bg-[#D2FC31] text-slate-900 text-sm font-medium">
