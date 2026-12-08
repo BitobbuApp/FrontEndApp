@@ -79,16 +79,20 @@ function ChecklistContent({ checklist, onItemClick, onClose, closeIcon = 'chevro
 export function MobileOnboardingChecklistButton() {
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
-    const { checklist, navigateAndStartTour, isLoadingStatus } = useOnboarding();
+    const { checklist, isTourActive, navigateAndStartTour, isLoadingStatus } = useOnboarding();
 
-    if (isLoadingStatus || checklist.totalCount === 0 || checklist.isComplete) {
+    if (isLoadingStatus || isTourActive || checklist.totalCount === 0) {
         return null;
     }
 
     const handleItemClick = (item) => {
         setOpen(false);
         if (item.tourModule) {
-            navigateAndStartTour(item.tourModule, { resume: false });
+            navigateAndStartTour(item.tourModule, {
+                resume: false,
+                route: item.route,
+                stepId: item.tourStepId || null,
+            });
         } else if (item.route) {
             navigate(item.route);
         }
@@ -106,7 +110,9 @@ export function MobileOnboardingChecklistButton() {
                 >
                     <Sparkles className="w-3.5 h-3.5 text-[#D2FC31] shrink-0" />
                     <span>
-                        {checklist.completedCount}/{checklist.totalCount}
+                        {checklist.isComplete
+                            ? `✓ ${checklist.completedCount}/${checklist.totalCount}`
+                            : `${checklist.completedCount}/${checklist.totalCount}`}
                     </span>
                 </button>
             </PopoverTrigger>
@@ -133,19 +139,26 @@ export default function OnboardingChecklistWidget() {
     const navigate = useNavigate();
     const {
         checklist,
+        isTourActive,
         isChecklistMinimized,
+        setChecklistMinimized,
         toggleChecklistMinimized,
         navigateAndStartTour,
         isLoadingStatus,
     } = useOnboarding();
 
-    if (isLoadingStatus || checklist.totalCount === 0 || checklist.isComplete) {
+    if (isLoadingStatus || isTourActive || checklist.totalCount === 0) {
         return null;
     }
 
     const handleItemClick = (item) => {
+        setChecklistMinimized(true);
         if (item.tourModule) {
-            navigateAndStartTour(item.tourModule, { resume: false });
+            navigateAndStartTour(item.tourModule, {
+                resume: false,
+                route: item.route,
+                stepId: item.tourStepId || null,
+            });
         } else if (item.route) {
             navigate(item.route);
         }
@@ -161,7 +174,9 @@ export default function OnboardingChecklistWidget() {
             >
                 <Sparkles className="w-5 h-5 text-[#D2FC31]" />
                 <span className="text-sm font-bold">
-                    Primeros pasos · {checklist.completedCount}/{checklist.totalCount}
+                    {checklist.isComplete
+                        ? `Primeros pasos · ✓ ${checklist.completedCount}/${checklist.totalCount}`
+                        : `Primeros pasos · ${checklist.completedCount}/${checklist.totalCount}`}
                 </span>
                 <ChevronUp className="w-4 h-4 text-slate-300" />
             </button>

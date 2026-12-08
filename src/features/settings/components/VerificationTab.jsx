@@ -85,7 +85,7 @@ export default function VerificationTab({ company }) {
                     </div>
                 </div>
 
-                <div className="space-y-4">
+                <div data-tour="verification-docs" className="space-y-4">
                     <h4 className="font-medium text-foreground">Documentos Requeridos</h4>
                     <div className="grid gap-4">
                         {DOC_TYPES.map((type) => {

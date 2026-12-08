@@ -24,7 +24,6 @@ export default function MarketplaceFilters({
     const {
         categoryOptions,
         subcategoryOptions,
-        countries,
         states,
     } = useAppMetadata();
 
@@ -59,10 +58,9 @@ export default function MarketplaceFilters({
         }));
     };
 
-    // Filter states based on selected country
-    const availableStates = states.filter(
-        state => !filters.countryId || state.country_id === Number(filters.countryId)
-    );
+    // Venezuela-only states (country_id = 1)
+    const venezuelaStates = states.filter((state) => !state.country_id || state.country_id === 1);
+    const availableStates = venezuelaStates.length > 0 ? venezuelaStates : states;
 
     return (
         <Card className="border-0 shadow-sm">
@@ -118,39 +116,13 @@ export default function MarketplaceFilters({
                         placeholder={filters.categoryId ? 'Todas las subcategorías' : 'Buscar subcategoría'}
                     />
 
-                    {/* Country Filter */}
-                    <Select
-                        value={filters.countryId || 'Todos'}
-                        onValueChange={(val) => {
-                            setFilters(prev => ({
-                                ...prev,
-                                countryId: val === 'Todos' ? '' : val,
-                                stateId: '', // Reset state when country changes
-                                page: 1
-                            }));
-                        }}
-                    >
-                        <SelectTrigger className="h-11">
-                            <SelectValue placeholder="País" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Todos">Todos los Países</SelectItem>
-                            {countries?.map((country) => (
-                                <SelectItem key={country.id} value={String(country.id)}>
-                                    {country.name_es || country.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    {/* State Filter */}
+                    {/* State Filter (Venezuela) */}
                     <Select
                         value={filters.stateId || 'Todos'}
                         onValueChange={(val) => handleFilterChange('stateId', val)}
-                        disabled={!filters.countryId}
                     >
                         <SelectTrigger className="h-11">
-                            <SelectValue placeholder="Estado/Región" />
+                            <SelectValue placeholder="Estado (Venezuela)" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="Todos">Todos los Estados</SelectItem>

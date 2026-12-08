@@ -155,11 +155,33 @@ export default function RegisterWizard({ onGoToLogin }) {
             delete payload.confirm_password;
             delete payload.accepted_terms;
 
+            const onboardingState = {
+                tradeName: form.trade_name,
+                canBuy: payload.can_buy,
+                canSell: payload.can_sell,
+                sectorId: form.sector_id,
+                stateId: form.state_id,
+            };
+
+            try {
+                sessionStorage.setItem('bitobbu_pending_onboarding', JSON.stringify(onboardingState));
+            } catch {
+                // ignore storage errors
+            }
+
             await register(payload);
-            
-            // Redirect to marketplace automatically
-            navigate('/Marketplace');
+
+            // Transition smoothly to role-differentiated onboarding (Ticket #63)
+            navigate('/onboarding/preparando', {
+                replace: true,
+                state: onboardingState,
+            });
         } catch (err) {
+            try {
+                sessionStorage.removeItem('bitobbu_pending_onboarding');
+            } catch {
+                // ignore storage errors
+            }
             setError(err.message || 'Error al registrar. Intenta de nuevo.');
         } finally {
             setIsLoading(false);

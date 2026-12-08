@@ -26,7 +26,7 @@ import VerificationTab from './components/VerificationTab';
 import NotificationsTab from './components/NotificationsTab';
 import SecurityTab from './components/SecurityTab';
 import SocialMediaTab from './components/SocialMediaTab';
-import { useAutoOnboardingTour } from '@/features/onboarding/OnboardingContext';
+import { useAutoOnboardingTour, useOnboarding } from '@/features/onboarding/OnboardingContext';
 import { ONBOARDING_MODULES } from '@/features/onboarding/utils/onboardingRoles';
 
 const NAV_GROUPS = [
@@ -109,6 +109,8 @@ export default function SettingsPage() {
         setSearchParams({ tab: value });
     };
 
+    const { notifySettingsSaved } = useOnboarding();
+
     const {
         company,
         formData,
@@ -129,7 +131,7 @@ export default function SettingsPage() {
         paymentMethodOptions,
         companySizeOptions,
         estimatedMonthlyTransactionOptions,
-    } = useSettingsForm();
+    } = useSettingsForm({ onSaveSuccess: notifySettingsSaved });
 
     const { user } = useAuth();
     const hasCompany = user?.has_company || !!company?.id;
@@ -151,7 +153,7 @@ export default function SettingsPage() {
                     <SettingsNav activeTab={activeTab} onTabChange={onTabChange} />
                 </aside>
 
-                <section className="min-w-0 flex-1 space-y-4">
+                <section className="min-w-0 flex-1 space-y-4 pb-24">
                     {activeTab === 'empresa' && (
                         <CompanyTab
                             formData={formData}
@@ -195,7 +197,7 @@ export default function SettingsPage() {
                     )}
 
                     {!TABS_WITHOUT_SAVE.includes(activeTab) && (
-                        <div className="sticky bottom-20 z-10 flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between lg:bottom-4">
+                        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-sm text-slate-500">
                                 Se guardan los datos de Empresa, Ubicación, Contacto, Comercial,
                                 Redes sociales y Notificaciones.

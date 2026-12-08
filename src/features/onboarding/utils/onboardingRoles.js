@@ -99,22 +99,25 @@ export function computeProfileChecklist(company, { productsCount = 0, statusMap 
             id: 'identity',
             label: 'Logo y descripción de tu empresa',
             completed: Boolean(company.logo_url && company.bio),
-            route: '/Configuracion',
+            route: '/Configuracion?tab=empresa',
             tourModule: ONBOARDING_MODULES.SETTINGS_PROFILE,
+            tourStepId: company.logo_url ? 'company-bio' : 'company-logo',
         },
         {
             id: 'legal_location',
             label: 'RIF y dirección fiscal',
             completed: Boolean(company.tax_id && mainLocation.tax_address),
-            route: '/Configuracion',
+            route: company.tax_id ? '/Configuracion?tab=ubicacion' : '/Configuracion?tab=empresa',
             tourModule: ONBOARDING_MODULES.SETTINGS_PROFILE,
+            tourStepId: company.tax_id ? 'location-address' : 'company-core',
         },
         {
             id: 'contact',
             label: 'Teléfono principal y WhatsApp',
             completed: Boolean((primaryContact.phone_number || primaryContact.whatsapp) && primaryContact.contact_person),
-            route: '/Configuracion',
+            route: '/Configuracion?tab=contacto',
             tourModule: ONBOARDING_MODULES.SETTINGS_PROFILE,
+            tourStepId: 'contact-main',
         },
         {
             id: 'commercial',
@@ -123,8 +126,11 @@ export function computeProfileChecklist(company, { productsCount = 0, statusMap 
                 (company.payment_methods?.length || 0) > 0 &&
                 (company.categories_of_interest?.length || 0) > 0
             ),
-            route: '/Configuracion',
+            route: '/Configuracion?tab=comercial',
             tourModule: ONBOARDING_MODULES.SETTINGS_PROFILE,
+            tourStepId: (company.categories_of_interest?.length || 0) > 0
+                ? 'commercial-payments'
+                : 'commercial-categories',
         },
     ];
 
@@ -135,6 +141,7 @@ export function computeProfileChecklist(company, { productsCount = 0, statusMap 
             completed: (productsCount || company.product_count || company.products_count || 0) > 0,
             route: '/Perfil',
             tourModule: ONBOARDING_MODULES.VITRINA_PRODUCTS,
+            tourStepId: 'product-photos',
         });
     }
 
@@ -152,8 +159,9 @@ export function computeProfileChecklist(company, { productsCount = 0, statusMap 
         id: 'verification',
         label: 'Sube tus documentos de verificación',
         completed: verifStatus === 'verified' || verifStatus === 'under_review' || hasVerifDocs,
-        route: '/Configuracion',
+        route: '/Configuracion?tab=verificacion',
         tourModule: ONBOARDING_MODULES.SETTINGS_PROFILE,
+        tourStepId: 'verification-reminder',
     });
 
     const completedCount = items.filter((item) => item.completed).length;

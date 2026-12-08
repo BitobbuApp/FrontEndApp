@@ -12,6 +12,9 @@ import LoginPage from '@/features/auth/LoginPage';
 import RegisterPage from '@/features/auth/RegisterPage';
 import ForgotPasswordPage from '@/features/auth/ForgotPasswordPage';
 import ResetPasswordPage from '@/features/auth/ResetPasswordPage';
+import OnboardingPreparingPage from '@/features/onboarding/pages/OnboardingPreparingPage';
+import OnboardingFirstQuotePage from '@/features/onboarding/pages/OnboardingFirstQuotePage';
+import OnboardingFirstProductPage from '@/features/onboarding/pages/OnboardingFirstProductPage';
 import { useState, useEffect } from 'react';
 import { ThemeProvider } from '@/components/theme-provider';
 import AppMetadataBootstrap from '@/features/appMetadata/AppMetadataBootstrap';
@@ -65,6 +68,14 @@ const AuthenticatedApp = () => {
   const [minLoading, setMinLoading] = useState(true);
 
   useEffect(() => {
+    const hasPendingOnboarding =
+      window.location.pathname.startsWith('/onboarding/') ||
+      Boolean(sessionStorage.getItem('bitobbu_pending_onboarding'));
+
+    if (hasPendingOnboarding) {
+      setMinLoading(false);
+      return;
+    }
     if (isAuthenticated) {
       setMinLoading(true);
       const timer = setTimeout(() => {
@@ -128,9 +139,28 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={
         !isAuthenticated ? (
           <RegisterPage />
+        ) : sessionStorage.getItem('bitobbu_pending_onboarding') ? (
+          <Navigate to="/onboarding/preparando" replace />
         ) : (
           <Navigate to={`/${mainPageKey}`} replace />
         )
+      } />
+
+      {/* Clean role-based post-registration onboarding routes (no Sidebar / no driver.js) */}
+      <Route path="/onboarding/preparando" element={
+        <ProtectedRoute>
+          <OnboardingPreparingPage />
+        </ProtectedRoute>
+      } />
+      <Route path="/onboarding/primera-cotizacion" element={
+        <ProtectedRoute>
+          <OnboardingFirstQuotePage />
+        </ProtectedRoute>
+      } />
+      <Route path="/onboarding/primer-producto" element={
+        <ProtectedRoute>
+          <OnboardingFirstProductPage />
+        </ProtectedRoute>
       } />
 
       <Route path="/" element={
