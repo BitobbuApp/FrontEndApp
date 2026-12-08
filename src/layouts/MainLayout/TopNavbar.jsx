@@ -18,7 +18,28 @@ import {
     markAllNotificationsRead,
 } from '@/features/notifications/services/notificationsApi';
 
-const PAGE_TITLES = { Perfil: 'Mi perfil', Configuracion: 'Configuración' };
+const PAGE_TITLES = {
+    Perfil: 'Mi Vitrina',
+    'Perfil/:id': 'Perfil de empresa',
+    Configuracion: 'Configuración',
+    'Chat/:id': 'Chat',
+    'Marketplace/producto/:id': 'Detalle de producto',
+    'Requests/new': 'Nueva solicitud',
+    'Requests/:id/edit': 'Editar solicitud',
+    'Requests/:id/summary': 'Resumen de solicitud',
+    'prospects/:id': 'Detalle de solicitud',
+    'Quotes/:id': 'Detalle de cotización',
+};
+
+function resolvePageTitle(pageName) {
+    if (!pageName) return '';
+    if (PAGE_TITLES[pageName]) return PAGE_TITLES[pageName];
+    const menuMatch = MENU_ITEMS.find((item) => item.page === pageName)?.name;
+    if (menuMatch) return menuMatch;
+    // Never expose raw route patterns like "Marketplace/producto/:id" in the header
+    if (pageName.includes('/') || pageName.includes(':')) return '';
+    return pageName;
+}
 
 export default function TopNavbar({
     currentPageName,
@@ -61,9 +82,7 @@ export default function TopNavbar({
 
                 {/* Page Title */}
                 <h1 className="text-base sm:text-lg font-semibold text-foreground truncate min-w-0 lg:block">
-                    {MENU_ITEMS.find((item) => item.page === normalizedPageName)?.name ||
-                        PAGE_TITLES[normalizedPageName] ||
-                        normalizedPageName}
+                    {resolvePageTitle(currentPageName)}
                 </h1>
 
                 {/* Right Actions */}
