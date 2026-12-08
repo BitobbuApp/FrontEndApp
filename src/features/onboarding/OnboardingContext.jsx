@@ -9,6 +9,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { onboardingApi } from './services/onboardingApi';
 import {
     MODULE_METADATA,
+    ONBOARDING_MODULES,
     computeProfileChecklist,
     getEligibleModules,
     resolveCompanyRole,
@@ -21,6 +22,38 @@ const CHECKLIST_MINIMIZED_KEY = 'bitobbu_onboarding_checklist_minimized';
 
 const OnboardingContext = createContext(null);
 
+function waitForElement(selector, timeoutMs = 800) {
+    if (!selector || typeof document === 'undefined') {
+        return Promise.resolve(true);
+    }
+    if (document.querySelector(selector)) {
+        return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+        const start = Date.now();
+        const check = () => {
+            if (document.querySelector(selector)) {
+                resolve(true);
+                return;
+            }
+            if (Date.now() - start >= timeoutMs) {
+                resolve(false);
+                return;
+            }
+            setTimeout(check, 35);
+        };
+        setTimeout(check, 35);
+    });
+}
+
+function splitRoute(route = '') {
+    const [pathname, search = ''] = route.split('?');
+    return {
+        pathname: pathname || '/',
+        search: search ? `?${search}` : '',
+    };
+}
+
 export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
     const { isAuthenticated, user } = useAuth();
     const navigate = useNavigate();
@@ -28,8 +61,10 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
     const queryClient = useQueryClient();
 
     const activeDriverRef = useRef(null);
+    const activeSessionRef = useRef(null);
     const suppressDestroyRef = useRef(false);
     const autoAttemptedRef = useRef(new Set());
+    const [isTourActive, setIsTourActive] = useState(false);
     const [pendingTour, setPendingTour] = useState(null);
     const [isChecklistMinimized, setIsChecklistMinimized] = useState(() => {
         try {
@@ -75,6 +110,15 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
         },
     });
 
+    const setChecklistMinimized = useCallback((minimized) => {
+        setIsChecklistMinimized(minimized);
+        try {
+            localStorage.setItem(CHECKLIST_MINIMIZED_KEY, String(minimized));
+        } catch {
+            // ignore storage errors
+        }
+    }, []);
+
     const toggleChecklistMinimized = useCallback(() => {
         setIsChecklistMinimized((prev) => {
             const next = !prev;
@@ -96,6 +140,8 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
                 // ignore
             }
             activeDriverRef.current = null;
+            activeSessionRef.current = null;
+            setIsTourActive(false);
             suppressDestroyRef.current = false;
         }
     }, []);
@@ -103,7 +149,7 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
     useEffect(() => () => destroyActiveTour(), [destroyActiveTour]);
 
     const startTour = useCallback(
-        (moduleName, { resume = false, isAuto = false } = {}) => {
+        (moduleName, { resume = false, isAuto = false, stepId = null } = {}) => {
             if (!eligibleModules.includes(moduleName)) return false;
 
             const rawSteps = getTourSteps(moduleName, role);
@@ -114,18 +160,48 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
             const isReplay = !isAuto && Boolean(existingRecord && (existingRecord.status === 'skipped' || existingRecord.has_completed_tutorial));
 
             const savedStep = existingRecord?.last_step ?? 0;
-            const startIndex = resume
-                ? Math.min(Math.max(savedStep, 0), steps.length - 1)
-                : 0;
+            let startIndex = 0;
+            if (stepId) {
+                const foundIdx = steps.findIndex((s) => s.id === stepId);
+                startIndex = foundIdx >= 0 ? foundIdx : 0;
+            } else if (resume) {
+                startIndex = Math.min(Math.max(savedStep, 0), steps.length - 1);
+            }
 
             destroyActiveTour();
 
+            const moduleBaseRoute = MODULE_METADATA[moduleName]?.route || '/Configuracion';
             let completedNormally = false;
+            let transitioning = false;
+
+            const ensureStepTabReady = async (step) => {
+                if (step?.tab) {
+                    const desiredSearch = `?tab=${step.tab}`;
+                    if (window.location.search !== desiredSearch) {
+                        navigate(`${moduleBaseRoute}${desiredSearch}`, { replace: true });
+                    }
+                    await waitForElement(step.element, 800);
+                } else if (step?.modal === 'add-product') {
+                    if (!step.element || !document.querySelector(step.element)) {
+                        window.dispatchEvent(new CustomEvent('bitobbu:open-add-product-modal'));
+                    }
+                    await waitForElement(step.element, 900);
+                } else if (step?.element) {
+                    await waitForElement(step.element, 400);
+                }
+            };
 
             const driverObj = driver({
                 showProgress: true,
                 animate: true,
                 allowClose: true,
+                allowKeyboardControl: false,
+                overlayClickBehavior: 'none',
+                allowedElements: [
+                    '[data-radix-popper-content-wrapper]',
+                    '[role="listbox"]',
+                    '[data-radix-select-viewport]',
+                ],
                 overlayOpacity: 0.55,
                 stagePadding: 8,
                 popoverClass: 'bitobbu-driver-popover',
@@ -134,7 +210,23 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
                 prevBtnText: '← Anterior',
                 doneBtnText: 'Finalizar ✓',
                 steps,
-                onNextClick: (_el, _step, { state }) => {
+                onPopoverRender: (popover) => {
+                    if (!popover?.footerButtons) return;
+                    if (popover.footerButtons.querySelector('.bitobbu-driver-skip-btn')) return;
+
+                    const skipBtn = document.createElement('button');
+                    skipBtn.type = 'button';
+                    skipBtn.className = 'bitobbu-driver-skip-btn';
+                    skipBtn.textContent = 'Saltar';
+                    skipBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        driverObj.destroy();
+                    });
+                    popover.footerButtons.prepend(skipBtn);
+                },
+                onNextClick: async (_el, _step, { state }) => {
+                    if (transitioning) return;
                     const currentIdx = state.activeIndex ?? 0;
                     if (!driverObj.hasNextStep()) {
                         completedNormally = true;
@@ -148,7 +240,33 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
                         driverObj.destroy();
                         return;
                     }
-                    driverObj.moveNext();
+
+                    const nextStep = steps[currentIdx + 1];
+                    transitioning = true;
+                    try {
+                        await ensureStepTabReady(nextStep);
+                        if (activeDriverRef.current === driverObj) {
+                            driverObj.moveNext();
+                        }
+                    } finally {
+                        transitioning = false;
+                    }
+                },
+                onPrevClick: async (_el, _step, { state }) => {
+                    if (transitioning) return;
+                    const currentIdx = state.activeIndex ?? 0;
+                    if (!driverObj.hasPreviousStep()) return;
+
+                    const prevStep = steps[currentIdx - 1];
+                    transitioning = true;
+                    try {
+                        await ensureStepTabReady(prevStep);
+                        if (activeDriverRef.current === driverObj) {
+                            driverObj.movePrevious();
+                        }
+                    } finally {
+                        transitioning = false;
+                    }
                 },
                 onDestroyStarted: (_el, _step, { state }) => {
                     if (suppressDestroyRef.current || completedNormally) {
@@ -170,36 +288,103 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
                 onDestroyed: () => {
                     if (activeDriverRef.current === driverObj) {
                         activeDriverRef.current = null;
+                        activeSessionRef.current = null;
+                        setIsTourActive(false);
                     }
                 },
             });
 
+            const jumpToStepIndex = async (targetIdx) => {
+                if (transitioning || targetIdx < 0 || targetIdx >= steps.length) return false;
+                transitioning = true;
+                try {
+                    await ensureStepTabReady(steps[targetIdx]);
+                    if (activeDriverRef.current === driverObj) {
+                        driverObj.moveTo(targetIdx);
+                        return true;
+                    }
+                    return false;
+                } finally {
+                    transitioning = false;
+                }
+            };
+
             activeDriverRef.current = driverObj;
-            driverObj.drive(startIndex);
+            activeSessionRef.current = {
+                driverObj,
+                moduleName,
+                steps,
+                isReplay,
+                jumpToStepIndex,
+                completeTour: () => {
+                    completedNormally = true;
+                    const lastIdx = Math.max(steps.length - 1, 0);
+                    saveProgressMutation.mutate({
+                        module_name: moduleName,
+                        status: 'completed',
+                        last_step: lastIdx,
+                        is_replay: isReplay,
+                    });
+                    driverObj.destroy();
+                },
+            };
+
+            const initialStep = steps[startIndex];
+            setIsTourActive(true);
+            ensureStepTabReady(initialStep).then(() => {
+                if (activeDriverRef.current === driverObj) {
+                    driverObj.drive(startIndex);
+                }
+            });
+
             return true;
         },
-        [destroyActiveTour, eligibleModules, role, saveProgressMutation, statusMap]
+        [destroyActiveTour, eligibleModules, navigate, role, saveProgressMutation, statusMap]
     );
 
+    const notifySettingsSaved = useCallback(() => {
+        const session = activeSessionRef.current;
+        if (!session || session.moduleName !== ONBOARDING_MODULES.SETTINGS_PROFILE) {
+            return false;
+        }
+        const verificationIdx = session.steps.findIndex((s) => s.id === 'verification-reminder');
+        if (verificationIdx < 0) return false;
+
+        session.jumpToStepIndex(verificationIdx);
+        return true;
+    }, []);
+
+    const notifyProductCreated = useCallback(() => {
+        const session = activeSessionRef.current;
+        if (!session || session.moduleName !== ONBOARDING_MODULES.VITRINA_PRODUCTS) {
+            return false;
+        }
+        session.completeTour();
+        toast.success('¡Producto publicado en el Marketplace! Tutorial completado.');
+        return true;
+    }, []);
+
     const navigateAndStartTour = useCallback(
-        (moduleName, { resume = false } = {}) => {
+        (moduleName, { resume = false, route = null, stepId = null } = {}) => {
             const meta = MODULE_METADATA[moduleName];
             if (!meta) return;
 
-            const currentPath = location.pathname.toLowerCase();
-            const targetPath = meta.route.toLowerCase();
+            const destination = route || meta.route;
+            const target = splitRoute(destination);
+            const samePath = location.pathname.toLowerCase() === target.pathname.toLowerCase();
+            const sameSearch = !target.search || location.search === target.search;
 
-            if (currentPath === targetPath || moduleName === 'welcome_nav') {
-                startTour(moduleName, { resume, isAuto: false });
+            if ((samePath && sameSearch) || (moduleName === ONBOARDING_MODULES.WELCOME_NAV && !route)) {
+                startTour(moduleName, { resume, isAuto: false, stepId });
             } else {
-                setPendingTour({ moduleName, resume });
-                navigate(meta.route);
+                setPendingTour({ moduleName, resume, route: destination, stepId });
+                navigate(destination);
             }
         },
-        [location.pathname, navigate, startTour]
+        [location.pathname, location.search, navigate, startTour]
     );
 
-    // Execute queued tour after navigating to target route
+    // Execute queued tour after navigating to target route (and optional ?tab=...)
     useEffect(() => {
         if (!pendingTour || isLoadingStatus) return;
         const meta = MODULE_METADATA[pendingTour.moduleName];
@@ -207,15 +392,21 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
             setPendingTour(null);
             return;
         }
-        if (location.pathname.toLowerCase() !== meta.route.toLowerCase()) return;
+        const target = splitRoute(pendingTour.route || meta.route);
+        if (location.pathname.toLowerCase() !== target.pathname.toLowerCase()) return;
+        if (target.search && location.search !== target.search) return;
 
         const timer = setTimeout(() => {
-            startTour(pendingTour.moduleName, { resume: pendingTour.resume, isAuto: false });
+            startTour(pendingTour.moduleName, {
+                resume: pendingTour.resume,
+                isAuto: false,
+                stepId: pendingTour.stepId || null,
+            });
             setPendingTour(null);
-        }, 450);
+        }, 300);
 
         return () => clearTimeout(timer);
-    }, [isLoadingStatus, location.pathname, pendingTour, startTour]);
+    }, [isLoadingStatus, location.pathname, location.search, pendingTour, startTour]);
 
     const autoStartIfEligible = useCallback(
         (moduleName) => {
@@ -245,11 +436,15 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
             statusMap,
             isLoadingStatus,
             checklist,
+            isTourActive,
             isChecklistMinimized,
+            setChecklistMinimized,
             toggleChecklistMinimized,
             startTour,
             navigateAndStartTour,
             autoStartIfEligible,
+            notifySettingsSaved,
+            notifyProductCreated,
             getModuleStatus: (moduleName) => statusMap[moduleName] || null,
         }),
         [
@@ -258,11 +453,15 @@ export function OnboardingProvider({ myCompany, productsCount = 0, children }) {
             statusMap,
             isLoadingStatus,
             checklist,
+            isTourActive,
             isChecklistMinimized,
+            setChecklistMinimized,
             toggleChecklistMinimized,
             startTour,
             navigateAndStartTour,
             autoStartIfEligible,
+            notifySettingsSaved,
+            notifyProductCreated,
         ]
     );
 
@@ -282,11 +481,15 @@ export function useOnboarding() {
             statusMap: {},
             isLoadingStatus: false,
             checklist: { items: [], completedCount: 0, totalCount: 0, percentage: 100, isComplete: true },
+            isTourActive: false,
             isChecklistMinimized: true,
+            setChecklistMinimized: () => {},
             toggleChecklistMinimized: () => {},
             startTour: () => false,
             navigateAndStartTour: () => {},
             autoStartIfEligible: () => {},
+            notifySettingsSaved: () => false,
+            notifyProductCreated: () => false,
             getModuleStatus: () => null,
         };
     }
@@ -305,4 +508,3 @@ export function useAutoOnboardingTour(moduleName, ready = true) {
         }
     }, [ready, isLoadingStatus, moduleName, autoStartIfEligible]);
 }
-

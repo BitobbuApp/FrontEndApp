@@ -24,6 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { productsApi } from '../services/productsApi';
 import SubcategorySelect from '@/features/appMetadata/components/SubcategorySelect';
 import { useCategorySubcategoryHandlers } from '@/features/appMetadata/hooks/useCategorySubcategoryHandlers';
+import { useOnboarding } from '@/features/onboarding/OnboardingContext';
 
 const DISPONIBILIDAD = ['Disponible', 'Bajo Pedido', 'Agotado'];
 const DEFAULT_FORM = {
@@ -39,6 +40,7 @@ const DEFAULT_FORM = {
 
 export default function AddProductModal({ open, onOpenChange, initialData = null }) {
     const { user } = useAuth();
+    const { notifyProductCreated } = useOnboarding();
     const queryClient = useQueryClient();
     const [form, setForm] = useState(DEFAULT_FORM);
     const [selectedFiles, setSelectedFiles] = useState([]);
@@ -124,6 +126,9 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
             setPricingTiers([]);
             setSelectedFiles([]);
             onOpenChange(false);
+            if (!initialData) {
+                notifyProductCreated();
+            }
         },
         onError: (err) => {
             toast.error(err?.response?.data?.message || 'Error al guardar');
@@ -255,7 +260,19 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+            <DialogContent
+                className="max-h-[90vh] max-w-2xl overflow-y-auto"
+                onPointerDownOutside={(e) => {
+                    if (e.target?.closest?.('.driver-popover')) {
+                        e.preventDefault();
+                    }
+                }}
+                onInteractOutside={(e) => {
+                    if (e.target?.closest?.('.driver-popover')) {
+                        e.preventDefault();
+                    }
+                }}
+            >
                 <DialogHeader>
                     <DialogTitle className="text-lg font-bold text-foreground">
                         {initialData ? 'Editar Producto' : 'Agregar Producto'}
@@ -264,7 +281,7 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
 
                 <div className="space-y-5 pt-2">
                     {!initialData && (
-                        <div>
+                        <div data-tour="product-field-photos">
                             <Label className="mb-1 block text-xs uppercase tracking-wider font-bold text-slate-500">Imágenes del Producto (Máx 4) *</Label>
                             <p className="mb-2 text-xs text-slate-500">Formatos permitidos: JPG, JPEG, PNG o WEBP (máx. 5 MB c/u)</p>
                             <div className="flex gap-3 overflow-x-auto pb-2">
@@ -307,98 +324,102 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
                     </div>
                     )}
 
-                    <div className="space-y-2">
-                        <Label>Nombre del Producto *</Label>
-                        <Input
-                            value={form.name}
-                            onChange={(e) => set('name', e.target.value)}
-                            placeholder="Ej: Aceite de Motor 5W30"
-                        />
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label>Categoría</Label>
-                        <Select value={form.category_id} onValueChange={onCategoryChange}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Seleccionar" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {categoryOptions.map((category) => (
-                                    <SelectItem key={category.id} value={category.value}>
-                                        {category.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label>Subcategoría</Label>
-                        <SubcategorySelect
-                            categoryValue={form.category_id}
-                            value={form.subcategory_id}
-                            onChange={onSubcategoryChange}
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
+                    <div data-tour="product-field-name-category" className="space-y-4">
                         <div className="space-y-2">
-                            <Label>Precio Unitario ($) *</Label>
+                            <Label>Nombre del Producto *</Label>
                             <Input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={form.base_price_usd}
-                                onChange={(e) => set('base_price_usd', e.target.value)}
-                                placeholder="0.00"
+                                value={form.name}
+                                onChange={(e) => set('name', e.target.value)}
+                                placeholder="Ej: Aceite de Motor 5W30"
                             />
                         </div>
+
                         <div className="space-y-2">
-                            <Label>Unidad de Medida</Label>
-                            <Select value={form.unit_id} onValueChange={(value) => set('unit_id', value)}>
+                            <Label>Categoría</Label>
+                            <Select value={form.category_id} onValueChange={onCategoryChange}>
                                 <SelectTrigger>
-                                    <SelectValue />
+                                    <SelectValue placeholder="Seleccionar" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {unitOptions.map((unit) => (
-                                        <SelectItem key={unit.id} value={unit.value}>
-                                            {unit.label}
+                                    {categoryOptions.map((category) => (
+                                        <SelectItem key={category.id} value={category.value}>
+                                            {category.label}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </div>
-                    </div>
 
-                    <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label>Cantidad Minima (MOQ) *</Label>
-                            <Input
-                                type="number"
-                                min="1"
-                                value={form.moq}
-                                onChange={(e) => set('moq', e.target.value)}
-                                placeholder="1"
+                            <Label>Subcategoría</Label>
+                            <SubcategorySelect
+                                categoryValue={form.category_id}
+                                value={form.subcategory_id}
+                                onChange={onSubcategoryChange}
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label>Disponibilidad</Label>
-                            <Select value={form.availability} onValueChange={(value) => set('availability', value)}>
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {DISPONIBILIDAD.map((availability) => (
-                                        <SelectItem key={availability} value={availability}>
-                                            {availability}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                    </div>
+
+                    <div data-tour="product-field-pricing" className="space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label>Precio Unitario ($) *</Label>
+                                <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={form.base_price_usd}
+                                    onChange={(e) => set('base_price_usd', e.target.value)}
+                                    placeholder="0.00"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Unidad de Medida</Label>
+                                <Select value={form.unit_id} onValueChange={(value) => set('unit_id', value)}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {unitOptions.map((unit) => (
+                                            <SelectItem key={unit.id} value={unit.value}>
+                                                {unit.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label>Cantidad Minima (MOQ) *</Label>
+                                <Input
+                                    type="number"
+                                    min="1"
+                                    value={form.moq}
+                                    onChange={(e) => set('moq', e.target.value)}
+                                    placeholder="1"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Disponibilidad</Label>
+                                <Select value={form.availability} onValueChange={(value) => set('availability', value)}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {DISPONIBILIDAD.map((availability) => (
+                                            <SelectItem key={availability} value={availability}>
+                                                {availability}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="space-y-3 border-t border-border pt-4">
+                    <div data-tour="product-field-tiers" className="space-y-3 border-t border-border pt-4">
                         <div className="flex items-center justify-between">
                             <Label className="text-sm font-bold text-slate-700">Precios por volumen (Opcional)</Label>
                             <Button type="button" variant="outline" size="sm" onClick={addTier}>
@@ -436,7 +457,7 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
                         )}
                     </div>
 
-                    <div className="space-y-2 border-t border-border pt-4">
+                    <div data-tour="product-field-description" className="space-y-2 border-t border-border pt-4">
                         <Label>Descripción</Label>
                         <Textarea
                             value={form.description}
@@ -455,6 +476,7 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
                             Cancelar
                         </Button>
                         <Button
+                            data-tour="product-submit-btn"
                             className="bg-[#D2FC31] text-slate-900 hover:bg-[#c4ed2d] font-bold"
                             onClick={handleSubmit}
                             disabled={mutation.isPending}

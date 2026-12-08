@@ -25,7 +25,7 @@ export default function ContactTab({ formData, setFormData }) {
                 <CardDescription>Persona y datos de contacto principal de la empresa</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="grid gap-4 md:grid-cols-2">
+                <div data-tour="field-contact-main" className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                         <Label className="flex items-center">
                             Persona Encargada *

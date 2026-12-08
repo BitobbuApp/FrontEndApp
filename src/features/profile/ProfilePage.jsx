@@ -79,6 +79,13 @@ export default function ProfilePage() {
         }
     }, [routerLocation.state]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Allow guided onboarding to open the add-product modal when walking through product fields
+    useEffect(() => {
+        const handleOpenFromOnboarding = () => openAddProduct();
+        window.addEventListener('bitobbu:open-add-product-modal', handleOpenFromOnboarding);
+        return () => window.removeEventListener('bitobbu:open-add-product-modal', handleOpenFromOnboarding);
+    }, []);
+
     if (isLoading) {
         return (
             <div className="flex items-center justify-center h-64">

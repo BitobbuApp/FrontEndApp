@@ -111,46 +111,33 @@ export default function ProductRequestForm({
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label>País de Entrega</Label>
-                    <Select disabled value="1">
-                        <SelectTrigger className="h-11 bg-slate-50 text-slate-500">
-                            <SelectValue placeholder="Venezuela" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="1">Venezuela</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="space-y-2">
-                    <Label className="flex items-center">
-                        Estado de ejecución / Entrega *
-                        <InfoTooltip content={tooltips.requests.product.location} />
-                    </Label>
-                    <Select
-                        disabled={isLoadingStates}
-                        value={form.state_id?.toString()}
-                        onValueChange={(value) => {
-                            setForm((prev) => ({
-                                ...prev,
-                                country_id: VENEZUELA_ID,
-                                state_id: value,
-                            }));
-                        }}
-                    >
-                        <SelectTrigger className="h-11">
-                            <SelectValue placeholder="Seleccionar estado (Venezuela)" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {states.map((estado) => (
-                                <SelectItem key={estado.id} value={estado.id.toString()}>
-                                    {estado.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
+            <div className="space-y-2">
+                <Label className="flex items-center">
+                    Estado de ejecución / Entrega *
+                    <InfoTooltip content={tooltips.requests.product.location} />
+                </Label>
+                <Select
+                    disabled={isLoadingStates}
+                    value={form.state_id?.toString()}
+                    onValueChange={(value) => {
+                        setForm((prev) => ({
+                            ...prev,
+                            country_id: VENEZUELA_ID,
+                            state_id: value,
+                        }));
+                    }}
+                >
+                    <SelectTrigger className="h-11">
+                        <SelectValue placeholder="Seleccionar estado (Venezuela)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {states.map((estado) => (
+                            <SelectItem key={estado.id} value={estado.id.toString()}>
+                                {estado.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
 
             <div className="space-y-2">
