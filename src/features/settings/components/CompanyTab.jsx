@@ -33,7 +33,7 @@ export default function CompanyTab({
     return (
         <Card className="border-0 shadow-sm">
             <CardContent className="space-y-6 pt-6">
-                <div className="flex items-center gap-6">
+                <div data-tour="field-company-logo" className="flex items-center gap-6">
                     <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-border bg-slate-100">
                         {formData.logo_url ? (
                             <img src={formData.logo_url} alt="Logo" className="h-full w-full object-cover" />
@@ -61,7 +61,7 @@ export default function CompanyTab({
                     </div>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div data-tour="field-company-core" className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                         <Label className="flex items-center">
                             Nombre comercial *
@@ -179,7 +179,7 @@ export default function CompanyTab({
                     </div>
                 </div>
 
-                <div className="space-y-2">
+                <div data-tour="field-company-bio" className="space-y-2">
                     <Label>Descripción</Label>
                     <Textarea
                         value={formData.bio}

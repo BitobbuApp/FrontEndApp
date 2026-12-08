@@ -97,78 +97,80 @@ export default function CommercialTab({
                     </RadioGroup>
                 </div>
                 */}
-                <div className="space-y-3">
-                    <Label className="flex items-center">
-                        Categorias de Interes
-                        <InfoTooltip content={tooltips.settings.commercial.categories} />
-                    </Label>
-                    <div className="flex flex-wrap gap-2">
-                        {categoryOptions.map((category) => (
-                            <Badge
-                                key={category.id}
-                                variant={formData.interest_category_ids?.includes(category.value) ? 'default' : 'outline'}
-                                className={`cursor-pointer transition-colors ${
-                                    formData.interest_category_ids?.includes(category.value)
-                                        ? 'bg-[#D2FC31] text-slate-900 hover:bg-[#c4ed2d]'
-                                        : 'hover:bg-slate-100'
-                                }`}
-                                onClick={() => toggleCategoria(category.value)}
+                <div data-tour="field-commercial-categories" className="space-y-6">
+                    <div className="space-y-3">
+                        <Label className="flex items-center">
+                            Categorias de Interes
+                            <InfoTooltip content={tooltips.settings.commercial.categories} />
+                        </Label>
+                        <div className="flex flex-wrap gap-2">
+                            {categoryOptions.map((category) => (
+                                <Badge
+                                    key={category.id}
+                                    variant={formData.interest_category_ids?.includes(category.value) ? 'default' : 'outline'}
+                                    className={`cursor-pointer transition-colors ${
+                                        formData.interest_category_ids?.includes(category.value)
+                                            ? 'bg-[#D2FC31] text-slate-900 hover:bg-[#c4ed2d]'
+                                            : 'hover:bg-slate-100'
+                                    }`}
+                                    onClick={() => toggleCategoria(category.value)}
+                                >
+                                    {category.label}
+                                </Badge>
+                            ))}
+                        </div>
+                    </div>
+                    <SubcategoriesPicker
+                        formData={formData}
+                        categoryOptions={categoryOptions}
+                        getSubcategoryOptions={getSubcategoryOptions}
+                        toggleSubcategoria={toggleSubcategoria}
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Tamaño de la Empresa</Label>
+                            <Select
+                                value={formData.company_size_id || ''}
+                                onValueChange={(value) =>
+                                    setFormData((prev) => ({ ...prev, company_size_id: value }))
+                                }
                             >
-                                {category.label}
-                            </Badge>
-                        ))}
-                    </div>
-                </div>
-                <SubcategoriesPicker
-                    formData={formData}
-                    categoryOptions={categoryOptions}
-                    getSubcategoryOptions={getSubcategoryOptions}
-                    toggleSubcategoria={toggleSubcategoria}
-                />
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label>Tamaño de la Empresa</Label>
-                        <Select
-                            value={formData.company_size_id || ''}
-                            onValueChange={(value) =>
-                                setFormData((prev) => ({ ...prev, company_size_id: value }))
-                            }
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Seleccionar tamaño" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {companySizeOptions.map((option) => (
-                                    <SelectItem key={option.id} value={option.value}>
-                                        {option.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Volumen Mensual Estimado</Label>
-                        <Select
-                            value={formData.monthly_transactions_id || ''}
-                            onValueChange={(value) =>
-                                setFormData((prev) => ({ ...prev, monthly_transactions_id: value }))
-                            }
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Seleccionar volumen" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {estimatedMonthlyTransactionOptions.map((option) => (
-                                    <SelectItem key={option.id} value={option.value}>
-                                        {option.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Seleccionar tamaño" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {companySizeOptions.map((option) => (
+                                        <SelectItem key={option.id} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Volumen Mensual Estimado</Label>
+                            <Select
+                                value={formData.monthly_transactions_id || ''}
+                                onValueChange={(value) =>
+                                    setFormData((prev) => ({ ...prev, monthly_transactions_id: value }))
+                                }
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Seleccionar volumen" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {estimatedMonthlyTransactionOptions.map((option) => (
+                                        <SelectItem key={option.id} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
                 </div>
 
-                <div className="space-y-4 border-t pt-4">
+                <div data-tour="field-commercial-payments" className="space-y-4 border-t pt-4">
                     <h4 className="font-medium text-foreground">Confianza y Pagos</h4>
 
                     <div className="flex items-center justify-between rounded-xl bg-muted/50 p-4">
