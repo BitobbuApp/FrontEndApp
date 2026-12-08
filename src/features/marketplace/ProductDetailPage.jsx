@@ -163,12 +163,12 @@ export default function ProductDetailPage() {
                     {pricing_tiers?.length > 0 && (
                         <div className="mb-8">
                             <h3 className="font-semibold text-slate-800 mb-3">Precios por Volumen Estimados:</h3>
-                            <div className="grid grid-cols-3 gap-2">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5">
                                 {pricing_tiers.map((tier, idx) => (
-                                    <div key={idx} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
-                                        <div className="font-bold text-[#0B2046] text-lg">
+                                    <div key={idx} className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center min-w-0">
+                                        <div className="font-bold text-[#0B2046] text-base sm:text-lg leading-tight break-words">
                                             ${Number(tier.price_usd).toFixed(2)}
-                                            <span className="text-xs font-normal text-slate-500 ml-1">/unid</span>
+                                            <span className="text-[11px] font-normal text-slate-500 ml-0.5">/unid</span>
                                         </div>
                                         <div className="text-xs text-slate-500 mt-1">
                                             {tier.min_quantity} {tier.max_quantity ? `- ${tier.max_quantity}` : '+'} unid
@@ -176,9 +176,9 @@ export default function ProductDetailPage() {
                                     </div>
                                 ))}
                             </div>
-                            <p className="text-xs text-slate-500 mt-3 flex items-start gap-1">
-                                <span className="w-4 h-4 inline-flex items-center justify-center border border-slate-400 rounded-full text-[10px]">i</span>
-                                Estos precios son referenciales. El precio final dependerá de la logística, fecha de pago y negociaciones formales.
+                            <p className="text-xs text-slate-500 mt-3 flex items-start gap-1.5">
+                                <span className="w-4 h-4 shrink-0 mt-0.5 inline-flex items-center justify-center border border-slate-400 rounded-full text-[10px]">i</span>
+                                <span>Estos precios son referenciales. El precio final dependerá de la logística, fecha de pago y negociaciones formales.</span>
                             </p>
                         </div>
                     )}
@@ -209,19 +209,20 @@ export default function ProductDetailPage() {
                 </div>
 
                 {/* Right: Action Card (Col span 3) */}
-                <div className="lg:col-span-3">
-                    <div className={`bg-white border border-slate-200 rounded-2xl p-6 shadow-sm sticky ${isAuthenticated ? 'top-24' : 'top-40'}`}>
+                <div className="lg:col-span-3 min-w-0">
+                    <div className={`bg-white border border-slate-200 rounded-2xl p-5 lg:p-4 xl:p-6 shadow-sm sticky ${isAuthenticated ? 'top-24' : 'top-40'}`}>
                         <h3 className="text-lg font-bold text-[#0B2046] mb-2">Iniciar Negociación</h3>
-                        <p className="text-sm text-slate-500 mb-6">
+                        <p className="text-sm text-slate-500 mb-5">
                             Solicita una cotización formal para obtener el precio real basado en tu volumen y ubicación.
                         </p>
                         
                         <Button
                             onClick={handleRequestQuote}
                             disabled={isOwnProduct || cannotBuy}
-                            className="w-full bg-[#D2FC31] hover:bg-[#c4ed2d] text-[#0B2046] font-bold text-base h-12 rounded-xl shadow-lg shadow-[#D2FC31]/20 mb-3"
+                            className="w-full bg-[#D2FC31] hover:bg-[#c4ed2d] text-[#0B2046] font-bold text-sm xl:text-base min-h-[48px] h-auto py-2.5 px-3 rounded-xl shadow-lg shadow-[#D2FC31]/20 mb-3 whitespace-normal text-center leading-tight"
                         >
-                            Solicitar Cotización <ChevronRight className="w-4 h-4 ml-1" />
+                            <span>Solicitar Cotización</span>
+                            <ChevronRight className="w-4 h-4 ml-1 shrink-0" />
                         </Button>
                         {isOwnProduct && (
                             <p className="text-xs text-slate-500 text-center">Este producto pertenece a tu empresa.</p>
@@ -249,23 +250,26 @@ export default function ProductDetailPage() {
 
             {/* Bottom Tabs Section */}
             <div className="mt-8">
-                <div className="flex border-b border-slate-200">
-                    {['Caracteristicas', 'Reseñas', 'Proveedor', 'Descripción'].map(tab => (
-                        <button
-                            key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`px-6 py-4 text-sm font-semibold border-b-2 transition-colors ${
-                                activeTab === tab 
-                                ? 'border-[#0B2046] text-[#0B2046]' 
-                                : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-                            }`}
-                        >
-                            {tab}
-                        </button>
-                    ))}
+                <div className="flex overflow-x-auto border-b border-slate-200">
+                    {['Características', 'Reseñas', 'Proveedor', 'Descripción'].map(tab => {
+                        const tabKey = tab === 'Características' ? 'Caracteristicas' : tab;
+                        return (
+                            <button
+                                key={tabKey}
+                                onClick={() => setActiveTab(tabKey)}
+                                className={`px-3.5 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                                    activeTab === tabKey 
+                                    ? 'border-[#0B2046] text-[#0B2046]' 
+                                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                                }`}
+                            >
+                                {tab}
+                            </button>
+                        );
+                    })}
                 </div>
 
-                <div className="p-8 border border-t-0 border-slate-200 rounded-b-2xl bg-white min-h-[300px]">
+                <div className="p-4 sm:p-8 border border-t-0 border-slate-200 rounded-b-2xl bg-white min-h-[260px] sm:min-h-[300px]">
                     
                     {activeTab === 'Caracteristicas' && (
                         <div>
@@ -292,16 +296,16 @@ export default function ProductDetailPage() {
 
                     {activeTab === 'Reseñas' && (
                         <div>
-                            <div className="flex items-end gap-4 mb-8 pb-8 border-b border-slate-100">
+                            <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 mb-6 sm:mb-8 pb-6 sm:pb-8 border-b border-slate-100">
                                 <div>
                                     <h3 className="font-bold text-slate-800 text-lg">Reseñas de compradores</h3>
                                     <p className="text-sm text-slate-500">Basado en {company_details?.review_count || 0} calificaciones</p>
                                 </div>
-                                <div className="ml-auto flex items-center text-3xl font-black text-[#0B2046]">
+                                <div className="sm:ml-auto flex items-center text-2xl sm:text-3xl font-black text-[#0B2046]">
                                     {Number(company_details?.average_rating || 0).toFixed(1)} 
-                                    <div className="flex ml-3">
+                                    <div className="flex ml-2.5 sm:ml-3">
                                         {[1,2,3,4,5].map(i => (
-                                            <Star key={i} className={`w-6 h-6 ${i <= Math.round(company_details?.average_rating || 0) ? 'fill-yellow-500 text-yellow-500' : 'fill-slate-200 text-slate-200'}`} />
+                                            <Star key={i} className={`w-5 h-5 sm:w-6 sm:h-6 ${i <= Math.round(company_details?.average_rating || 0) ? 'fill-yellow-500 text-yellow-500' : 'fill-slate-200 text-slate-200'}`} />
                                         ))}
                                     </div>
                                 </div>

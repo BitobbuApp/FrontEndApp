@@ -96,8 +96,6 @@ export default function PublicHeader({
                             + Solicitar Cotización
                         </Button>
 
-                        <SupportWhatsAppLink variant="navbar" className="lg:hidden" />
-
                         {isAuthenticated ? (
                             <div className="ml-2">
                                 <UserMenu user={user} myCompany={myCompany} />

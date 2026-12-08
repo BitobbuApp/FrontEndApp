@@ -62,6 +62,7 @@ export default function MobileBottomNav({
                     to="Marketplace"
                     icon={ShoppingBag}
                     isActive={isActive('Marketplace')}
+                    dataTour="mobile-nav-Marketplace"
                 />
 
                 {/* 2. Principal Action */}
@@ -70,19 +71,23 @@ export default function MobileBottomNav({
                         to="Requests" 
                         icon={FileText} 
                         isActive={isActive('Requests')} 
+                        dataTour="mobile-nav-Requests"
                     />
                 ) : myCompany?.can_sell ? (
                     <NavLink 
                         to="PosiblesClientes" 
                         icon={Briefcase} 
                         isActive={isActive('PosiblesClientes')} 
+                        dataTour="mobile-nav-PosiblesClientes"
                     />
                 ) : null}
 
-                {/* 3. CENTER PLUS BUTTON (If Buyer) */}
-                {myCompany?.can_buy && (
+                {/* 3. CENTER PLUS BUTTON (If Buyer, hidden on Configuracion to avoid clashing with fixed Save bar) */}
+                {myCompany?.can_buy && normalizedPageName !== 'Configuracion' && (
                     <div className="flex flex-col items-center justify-center -mt-8">
                         <button 
+                            type="button"
+                            data-tour="mobile-nav-new-request"
                             onClick={handlePlusClick}
                             className="w-14 h-14 bg-[#D2FC31] text-slate-900 rounded-full shadow-lg shadow-[#D2FC31]/40 flex items-center justify-center border-4 border-background transition-transform active:scale-90"
                         >
@@ -97,11 +102,14 @@ export default function MobileBottomNav({
                     icon={MessageSquare} 
                     isActive={isActive('Chat')} 
                     badge={mensajesCount}
+                    dataTour="mobile-nav-Chat"
                 />
 
                 {/* 5. Secondary Option */}
                 {myCompany?.can_buy && myCompany?.can_sell ? (
                     <button 
+                        type="button"
+                        data-tour="mobile-nav-menu"
                         onClick={onOpenSidebar}
                         className="flex flex-col items-center justify-center flex-1 h-full text-slate-400"
                     >
@@ -114,6 +122,7 @@ export default function MobileBottomNav({
                         to="Proveedores" 
                         icon={Store} 
                         isActive={isActive('Proveedores')} 
+                        dataTour="mobile-nav-Proveedores"
                     />
                 ) : null}
             </div>
@@ -121,10 +130,11 @@ export default function MobileBottomNav({
     );
 }
 
-function NavLink({ to, icon: Icon, isActive, badge }) {
+function NavLink({ to, icon: Icon, isActive, badge, dataTour }) {
     return (
         <Link 
             to={createPageUrl(to)}
+            data-tour={dataTour}
             className={`flex flex-col items-center justify-center flex-1 h-full relative transition-colors ${
                 isActive ? 'text-slate-900' : 'text-slate-400'
             }`}
