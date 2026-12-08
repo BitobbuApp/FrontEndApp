@@ -153,7 +153,7 @@ export default function SettingsPage() {
                     <SettingsNav activeTab={activeTab} onTabChange={onTabChange} />
                 </aside>
 
-                <section className="min-w-0 flex-1 space-y-4 pb-24">
+                <section className="min-w-0 flex-1 space-y-4 pb-40 lg:pb-12">
                     {activeTab === 'empresa' && (
                         <CompanyTab
                             formData={formData}
@@ -197,24 +197,26 @@ export default function SettingsPage() {
                     )}
 
                     {!TABS_WITHOUT_SAVE.includes(activeTab) && (
-                        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-sm text-slate-500">
-                                Se guardan los datos de Empresa, Ubicación, Contacto, Comercial,
-                                Redes sociales y Notificaciones.
-                            </p>
-                            <Button
-                                data-tour="settings-save-btn"
-                                onClick={handleSave}
-                                disabled={saveMutation.isPending}
-                                className="h-11 rounded-xl bg-[#D2FC31] px-6 font-semibold text-slate-900 hover:bg-[#c4ed2d]"
-                            >
-                                {saveMutation.isPending ? (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                ) : (
-                                    <Save className="mr-2 h-4 w-4" />
-                                )}
-                                {hasCompany ? 'Guardar cambios' : 'Crear compañía'}
-                            </Button>
+                        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md px-4 py-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)] lg:sticky lg:bottom-4 lg:left-auto lg:right-auto lg:rounded-2xl lg:border lg:px-5 lg:py-3.5 lg:shadow-md">
+                            <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="hidden text-sm text-slate-500 lg:block">
+                                    Se guardan los datos de Empresa, Ubicación, Contacto, Comercial,
+                                    Redes sociales y Notificaciones.
+                                </p>
+                                <Button
+                                    data-tour="settings-save-btn"
+                                    onClick={handleSave}
+                                    disabled={saveMutation.isPending}
+                                    className="h-11 w-full rounded-xl bg-[#D2FC31] px-6 font-bold text-slate-900 shadow-sm hover:bg-[#c4ed2d] lg:w-auto"
+                                >
+                                    {saveMutation.isPending ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Save className="mr-2 h-4 w-4" />
+                                    )}
+                                    {hasCompany ? 'Guardar cambios' : 'Crear compañía'}
+                                </Button>
+                            </div>
                         </div>
                     )}
                 </section>

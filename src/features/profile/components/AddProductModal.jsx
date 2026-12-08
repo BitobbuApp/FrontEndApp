@@ -25,6 +25,10 @@ import { productsApi } from '../services/productsApi';
 import SubcategorySelect from '@/features/appMetadata/components/SubcategorySelect';
 import { useCategorySubcategoryHandlers } from '@/features/appMetadata/hooks/useCategorySubcategoryHandlers';
 import { useOnboarding } from '@/features/onboarding/OnboardingContext';
+import {
+    validatePricingTiers,
+    getNextTierMinQuantity,
+} from '../utils/pricingTiersValidation';
 
 const DISPONIBILIDAD = ['Disponible', 'Bajo Pedido', 'Agotado'];
 const DEFAULT_FORM = {
@@ -46,13 +50,34 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
     const [selectedFiles, setSelectedFiles] = useState([]);
     const [pricingTiers, setPricingTiers] = useState([]);
 
-    const addTier = () => setPricingTiers(prev => [...prev, { min_quantity: '', max_quantity: '', price_usd: '' }]);
-    const removeTier = (idx) => setPricingTiers(prev => prev.filter((_, i) => i !== idx));
-    const updateTier = (idx, field, value) => setPricingTiers(prev => {
-        const newTiers = [...prev];
-        newTiers[idx][field] = value;
-        return newTiers;
-    });
+    const liveTierValidation = validatePricingTiers(pricingTiers, { strict: false });
+    const strictTierValidation = validatePricingTiers(pricingTiers, { strict: true });
+
+    const addTier = () => {
+        if (pricingTiers.length > 0) {
+            const last = pricingTiers[pricingTiers.length - 1];
+            if (!String(last.max_quantity ?? '').trim()) {
+                toast.error(
+                    `Define una cantidad máxima en el Rango #${pricingTiers.length} antes de añadir otro rango.`
+                );
+                return;
+            }
+            if (!strictTierValidation.valid) {
+                toast.error(strictTierValidation.firstError);
+                return;
+            }
+        }
+        const suggestedMin = getNextTierMinQuantity(pricingTiers);
+        setPricingTiers((prev) => [
+            ...prev,
+            { min_quantity: suggestedMin, max_quantity: '', price_usd: '' },
+        ]);
+    };
+    const removeTier = (idx) => setPricingTiers((prev) => prev.filter((_, i) => i !== idx));
+    const updateTier = (idx, field, value) =>
+        setPricingTiers((prev) =>
+            prev.map((tier, i) => (i === idx ? { ...tier, [field]: value } : tier))
+        );
 
     const {
         categoryOptions,
@@ -193,6 +218,11 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
 
         if (!initialData && selectedFiles.length === 0) {
             toast.error('Debes subir al menos un archivo multimedia');
+            return;
+        }
+
+        if (pricingTiers.length > 0 && !strictTierValidation.valid) {
+            toast.error(strictTierValidation.firstError);
             return;
         }
 
@@ -427,32 +457,113 @@ export default function AddProductModal({ open, onOpenChange, initialData = null
                             </Button>
                         </div>
                         {pricingTiers.length > 0 && (
-                            <div className="space-y-2">
-                                <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                    <span>Cant. Mínima</span>
-                                    <span>Cant. Máx (vacío=infinito)</span>
-                                    <span>Precio ($)</span>
-                                    <span className="w-8"></span>
-                                </div>
-                                {pricingTiers.map((tier, idx) => (
-                                    <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
-                                        <Input 
-                                            type="number" min="1" placeholder="Ej: 50"
-                                            value={tier.min_quantity} onChange={e => updateTier(idx, 'min_quantity', e.target.value)}
-                                        />
-                                        <Input 
-                                            type="number" min="1" placeholder="Ej: 100"
-                                            value={tier.max_quantity} onChange={e => updateTier(idx, 'max_quantity', e.target.value)}
-                                        />
-                                        <Input 
-                                            type="number" min="0" step="0.01" placeholder="Ej: 90.00"
-                                            value={tier.price_usd} onChange={e => updateTier(idx, 'price_usd', e.target.value)}
-                                        />
-                                        <Button type="button" variant="ghost" size="sm" className="text-red-500 hover:text-red-700 hover:bg-red-50 p-0 h-10 w-10 flex-shrink-0" onClick={() => removeTier(idx)}>
-                                            X
-                                        </Button>
-                                    </div>
-                                ))}
+                            <div className="space-y-3">
+                                {pricingTiers.map((tier, idx) => {
+                                    const tierError = liveTierValidation.errorsByIndex[idx];
+                                    const prevMax =
+                                        idx > 0
+                                            ? Number(pricingTiers[idx - 1]?.max_quantity)
+                                            : null;
+                                    const minAllowed =
+                                        prevMax && Number.isInteger(prevMax)
+                                            ? prevMax + 1
+                                            : 1;
+                                    return (
+                                        <div
+                                            key={idx}
+                                            className={`rounded-xl border p-3 space-y-2.5 ${
+                                                tierError
+                                                    ? 'border-red-300 bg-red-50/40'
+                                                    : 'border-slate-200 bg-slate-50/70'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs font-bold text-[#0B2046]">
+                                                    Rango #{idx + 1}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeTier(idx)}
+                                                    className="inline-flex items-center gap-1 text-xs font-medium text-red-500 hover:text-red-700"
+                                                >
+                                                    <X className="w-3.5 h-3.5" />
+                                                    Quitar
+                                                </button>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                                <div className="space-y-1">
+                                                    <Label className="text-[11px] font-semibold text-slate-600">
+                                                        Cant. mínima *
+                                                    </Label>
+                                                    <Input
+                                                        type="number"
+                                                        min={minAllowed}
+                                                        step="1"
+                                                        inputMode="numeric"
+                                                        placeholder={`Ej: ${minAllowed > 1 ? minAllowed : 10}`}
+                                                        value={tier.min_quantity}
+                                                        onChange={(e) =>
+                                                            updateTier(idx, 'min_quantity', e.target.value)
+                                                        }
+                                                        className="h-10 bg-white text-sm"
+                                                    />
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <Label className="text-[11px] font-semibold text-slate-600">
+                                                        Cant. máxima (opc.)
+                                                    </Label>
+                                                    <Input
+                                                        type="number"
+                                                        min={tier.min_quantity || minAllowed}
+                                                        step="1"
+                                                        inputMode="numeric"
+                                                        placeholder="Ej: 20"
+                                                        value={tier.max_quantity}
+                                                        onChange={(e) =>
+                                                            updateTier(idx, 'max_quantity', e.target.value)
+                                                        }
+                                                        className="h-10 bg-white text-sm"
+                                                    />
+                                                </div>
+                                                <div className="space-y-1 col-span-2 sm:col-span-1">
+                                                    <Label className="text-[11px] font-semibold text-slate-600">
+                                                        Precio (USD) *
+                                                    </Label>
+                                                    <div className="relative">
+                                                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">
+                                                            $
+                                                        </span>
+                                                        <Input
+                                                            type="number"
+                                                            min="0"
+                                                            step="0.01"
+                                                            inputMode="decimal"
+                                                            placeholder="Ej: 12.00"
+                                                            value={tier.price_usd}
+                                                            onChange={(e) =>
+                                                                updateTier(idx, 'price_usd', e.target.value)
+                                                            }
+                                                            className="h-10 bg-white pl-7 text-sm"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {tierError ? (
+                                                <p className="text-[11px] font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                                                    {tierError}
+                                                </p>
+                                            ) : tier.min_quantity && tier.price_usd ? (
+                                                <p className="text-[11px] font-medium text-[#0B2046] bg-[#D2FC31]/25 rounded-lg px-2.5 py-1.5">
+                                                    {tier.max_quantity
+                                                        ? `De ${tier.min_quantity} a ${tier.max_quantity} unidades → $${Number(tier.price_usd).toFixed(2)} USD c/u`
+                                                        : `Desde ${tier.min_quantity} unidades en adelante → $${Number(tier.price_usd).toFixed(2)} USD c/u`}
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         )}
                     </div>

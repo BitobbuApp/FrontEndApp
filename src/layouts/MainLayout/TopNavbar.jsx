@@ -12,13 +12,34 @@ import { Button } from '@/components/ui/button';
 import UserMenu from './UserMenu';
 import { MENU_ITEMS } from './Sidebar';
 import TutorialMenuButton from '@/features/onboarding/components/TutorialMenuButton';
-import SupportWhatsAppLink from '@/components/shared/SupportWhatsAppLink';
+import { MobileOnboardingChecklistButton } from '@/features/onboarding/components/OnboardingChecklistWidget';
 import {
     markNotificationRead,
     markAllNotificationsRead,
 } from '@/features/notifications/services/notificationsApi';
 
-const PAGE_TITLES = { Perfil: 'Mi perfil', Configuracion: 'Configuración' };
+const PAGE_TITLES = {
+    Perfil: 'Mi Vitrina',
+    'Perfil/:id': 'Perfil de empresa',
+    Configuracion: 'Configuración',
+    'Chat/:id': 'Chat',
+    'Marketplace/producto/:id': 'Detalle de producto',
+    'Requests/new': 'Nueva solicitud',
+    'Requests/:id/edit': 'Editar solicitud',
+    'Requests/:id/summary': 'Resumen de solicitud',
+    'prospects/:id': 'Detalle de solicitud',
+    'Quotes/:id': 'Detalle de cotización',
+};
+
+function resolvePageTitle(pageName) {
+    if (!pageName) return '';
+    if (PAGE_TITLES[pageName]) return PAGE_TITLES[pageName];
+    const menuMatch = MENU_ITEMS.find((item) => item.page === pageName)?.name;
+    if (menuMatch) return menuMatch;
+    // Never expose raw route patterns like "Marketplace/producto/:id" in the header
+    if (pageName.includes('/') || pageName.includes(':')) return '';
+    return pageName;
+}
 
 export default function TopNavbar({
     currentPageName,
@@ -53,21 +74,19 @@ export default function TopNavbar({
 
     return (
         <header className="sticky top-0 z-40 bg-background border-b border-border">
-            <div className="flex items-center justify-between px-4 lg:px-8 h-16">
+            <div className="flex items-center justify-between gap-2 px-4 lg:px-8 h-16">
                 {/* Mobile Logo */}
-                <div className="flex lg:hidden items-center">
+                <div className="flex lg:hidden items-center shrink-0">
                     <img src="/favicon.svg" alt="Bitobbu" className="w-8 h-8 object-contain" />
                 </div>
 
                 {/* Page Title */}
-                <h1 className="text-lg font-semibold text-foreground lg:block">
-                    {MENU_ITEMS.find((item) => item.page === normalizedPageName)?.name ||
-                        PAGE_TITLES[normalizedPageName] ||
-                        normalizedPageName}
+                <h1 className="text-base sm:text-lg font-semibold text-foreground truncate min-w-0 lg:block">
+                    {resolvePageTitle(currentPageName)}
                 </h1>
 
                 {/* Right Actions */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     {/* Notifications */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -141,11 +160,11 @@ export default function TopNavbar({
                         </DropdownMenuContent>
                     </DropdownMenu>
 
+                    {/* Mobile "Primeros pasos" Checklist Popover (replaces bottom floating widget on < lg) */}
+                    <MobileOnboardingChecklistButton />
+
                     {/* Guided Tutorials / Replay Menu */}
                     <TutorialMenuButton />
-
-                    {/* WhatsApp Support Channel (mobile top bar; desktop uses sidebar + floating button) */}
-                    <SupportWhatsAppLink variant="navbar" className="lg:hidden" />
 
                     {/* User Menu */}
                     <UserMenu user={user} myCompany={myCompany} />
