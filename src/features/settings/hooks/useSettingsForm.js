@@ -77,7 +77,7 @@ function getInterestFromCompany(company) {
     return company?.interest || company?.interes || 'Ambos';
 }
 
-export function useSettingsForm() {
+export function useSettingsForm({ onSaveSuccess } = {}) {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const { user, updateSession } = useAuth();
@@ -261,9 +261,12 @@ export function useSettingsForm() {
 
             toast.success('Compania guardada con exito');
 
-            setTimeout(() => {
-                navigate('/Dashboard');
-            }, 1000);
+            const handledByOnboarding = onSaveSuccess?.();
+            if (!handledByOnboarding) {
+                setTimeout(() => {
+                    navigate('/Dashboard');
+                }, 1000);
+            }
         },
         onError: (error) => {
             const message = error.response?.data?.message || 'Error al guardar';

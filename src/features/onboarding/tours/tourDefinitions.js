@@ -99,32 +99,121 @@ export function getTourSteps(moduleName, role) {
         case ONBOARDING_MODULES.SETTINGS_PROFILE:
             return [
                 {
+                    id: 'settings-welcome',
                     popover: {
-                        title: 'Completa el perfil de tu empresa',
+                        title: 'Completa el perfil de tu empresa paso a paso',
                         description:
-                            'Un perfil completo aumenta tu visibilidad y tu puntuación de confianza en Bitobbu.',
+                            'Te guiaremos por los campos críticos de Empresa, Ubicación, Contacto y Comercial para que guardes tu perfil y luego te recordaremos subir tus documentos de verificación. Puedes saltar en cualquier momento.',
                         side: 'over',
                         align: 'center',
                     },
                 },
                 {
-                    element: '[data-tour="settings-tabs"]',
+                    id: 'company-logo',
+                    tab: 'empresa',
+                    element: '[data-tour="field-company-logo"]',
                     popover: {
-                        title: 'Secciones de tu perfil',
+                        title: '1. Sube el logo de tu empresa',
                         description:
-                            'Navega por Empresa, Ubicación, Contacto, Comercial y Verificación para completar tu información.',
+                            'Tu logo aparece en tu perfil público, cotizaciones y vitrina. Haz clic en "Cambiar logo" para cargarlo ahora o continúa al siguiente paso.',
                         side: 'bottom',
                         align: 'start',
                     },
                 },
                 {
+                    id: 'company-core',
+                    tab: 'empresa',
+                    element: '[data-tour="field-company-core"]',
+                    popover: {
+                        title: '2. Datos legales, RIF y Sector',
+                        description:
+                            'Completa o verifica tu Nombre comercial, Nombre legal, RIF y Sector principal. Puedes escribir directamente aquí antes de avanzar.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'company-bio',
+                    tab: 'empresa',
+                    element: '[data-tour="field-company-bio"]',
+                    popover: {
+                        title: '3. Descripción de tu empresa',
+                        description:
+                            'Resume qué productos o servicios ofrece o busca tu empresa. Esta descripción genera confianza en tu perfil público.',
+                        side: 'top',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'location-address',
+                    tab: 'ubicacion',
+                    element: '[data-tour="field-location-address"]',
+                    popover: {
+                        title: '4. Dirección fiscal y ubicación',
+                        description:
+                            'Indica tu dirección fiscal, estado y ciudad para que compradores y proveedores conozcan dónde operas.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'contact-main',
+                    tab: 'contacto',
+                    element: '[data-tour="field-contact-main"]',
+                    popover: {
+                        title: '5. Contacto principal y WhatsApp',
+                        description:
+                            'Agrega la persona encargada, cargo, teléfono principal, WhatsApp y correo corporativo para recibir propuestas y comunicarte rápido.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'commercial-categories',
+                    tab: 'comercial',
+                    element: '[data-tour="field-commercial-categories"]',
+                    popover: {
+                        title: '6. Categorías, subcategorías y perfil comercial',
+                        description:
+                            'Selecciona tus categorías y subcategorías de interés, tamaño de empresa y volumen mensual para recibir oportunidades relevantes.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'commercial-payments',
+                    tab: 'comercial',
+                    element: '[data-tour="field-commercial-payments"]',
+                    popover: {
+                        title: '7. Confianza y métodos de pago',
+                        description:
+                            'Indica si eres agente de retención, si trabajas con crédito y marca los métodos de pago que aceptas.',
+                        side: 'top',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'settings-save',
+                    tab: 'comercial',
                     element: '[data-tour="settings-save-btn"]',
                     popover: {
-                        title: 'Guarda tus cambios',
+                        title: '8. ¡Guarda tu información!',
                         description:
-                            'Recuerda presionar Guardar al finalizar cada sección para actualizar tu perfil al instante.',
+                            'Haz clic en "Guardar cambios" para registrar todo lo que completaste en Empresa, Ubicación, Contacto y Comercial. Al guardar te mostraremos el último recordatorio.',
                         side: 'top',
                         align: 'end',
+                    },
+                },
+                {
+                    id: 'verification-reminder',
+                    tab: 'verificacion',
+                    element: '[data-tour="verification-docs"]',
+                    popover: {
+                        title: 'Recordatorio: Verifica tu empresa',
+                        description:
+                            '¡Excelente trabajo! Cuando tengas a la mano tu RIF, cédula del representante y fotos del local, súbelos aquí para obtener el sello verificado y destacar en Bitobbu. Puedes hacerlo ahora o luego desde "Primeros pasos".',
+                        side: 'top',
+                        align: 'start',
                     },
                 },
             ];
@@ -132,42 +221,96 @@ export function getTourSteps(moduleName, role) {
         case ONBOARDING_MODULES.VITRINA_PRODUCTS:
             return [
                 {
+                    id: 'vitrina-welcome',
                     popover: {
-                        title: 'Gestiona tus productos en Mi Vitrina',
+                        title: 'Publica tus productos en Mi Vitrina',
                         description:
-                            'Te mostramos cómo publicar, editar precios por volumen, fotos y subcategorías de tus productos.',
+                            'Te guiaremos campo por campo para agregar un producto y publicarlo en el Marketplace de Bitobbu. Puedes saltar en cualquier momento.',
                         side: 'over',
                         align: 'center',
                     },
                 },
                 {
-                    element: '[data-tour="vitrina-trust-card"]',
-                    popover: {
-                        title: 'Nivel de confianza de tu vitrina',
-                        description:
-                            'Mientras más completa esté tu información comercial y de contacto, más confianza generarás ante compradores.',
-                        side: 'bottom',
-                        align: 'start',
-                    },
-                },
-                {
+                    id: 'vitrina-add-btn',
                     element: '[data-tour="vitrina-add-product-btn"]',
                     popover: {
                         title: 'Agregar un nuevo producto',
                         description:
-                            'Haz clic aquí para cargar nombre, categoría, subcategoría, fotos, unidad, MOQ y precios por volumen.',
+                            'Desde este botón abres el formulario de publicación. Pulsa "Siguiente →" para abrirlo ahora y completar los campos paso a paso.',
                         side: 'bottom',
                         align: 'end',
                     },
                 },
                 {
-                    element: '[data-tour="vitrina-products-grid"]',
+                    id: 'product-photos',
+                    modal: 'add-product',
+                    element: '[data-tour="product-field-photos"]',
                     popover: {
-                        title: 'Edita y actualiza tus productos',
+                        title: '1. Sube fotos del producto',
                         description:
-                            'Sobre cada producto publicado puedes editar sus datos, actualizar precios, cambiar imágenes o eliminarlo cuando lo necesites.',
+                            'Carga entre 1 y 4 imágenes claras (JPG, PNG o WEBP). Una buena foto aumenta los clics y cotizaciones en el Marketplace.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'product-name-category',
+                    modal: 'add-product',
+                    element: '[data-tour="product-field-name-category"]',
+                    popover: {
+                        title: '2. Nombre, Categoría y Subcategoría',
+                        description:
+                            'Escribe un nombre descriptivo y elige su categoría y subcategoría para que los compradores encuentren tu producto fácilmente.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'product-pricing',
+                    modal: 'add-product',
+                    element: '[data-tour="product-field-pricing"]',
+                    popover: {
+                        title: '3. Precio, Unidad, MOQ y Disponibilidad',
+                        description:
+                            'Define el precio unitario referencial en USD, la unidad de medida, la cantidad mínima de pedido (MOQ) y tu disponibilidad.',
                         side: 'top',
-                        align: 'center',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'product-tiers',
+                    modal: 'add-product',
+                    element: '[data-tour="product-field-tiers"]',
+                    popover: {
+                        title: '4. Precios por volumen (Opcional)',
+                        description:
+                            'Si ofreces descuentos al mayor por rangos de cantidad, agrégalos aquí para atraer compras más grandes.',
+                        side: 'top',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'product-description',
+                    modal: 'add-product',
+                    element: '[data-tour="product-field-description"]',
+                    popover: {
+                        title: '5. Descripción detallada',
+                        description:
+                            'Incluye marca, presentación, empaque, tiempos de entrega o especificaciones clave del producto.',
+                        side: 'top',
+                        align: 'start',
+                    },
+                },
+                {
+                    id: 'product-submit',
+                    modal: 'add-product',
+                    element: '[data-tour="product-submit-btn"]',
+                    popover: {
+                        title: '6. ¡Publica tu producto en el Marketplace!',
+                        description:
+                            'Haz clic en "Agregar Producto" para guardarlo y mostrarlo en tu vitrina y en el Marketplace de Bitobbu.',
+                        side: 'top',
+                        align: 'end',
                     },
                 },
             ];
@@ -212,8 +355,11 @@ export function getTourSteps(moduleName, role) {
 
 /**
  * Filters steps so any DOM element not currently present in the viewport/DOM is skipped cleanly.
+ * Steps declaring `tab` or `modal` are preserved because their target element mounts dynamically.
  */
 export function resolveAvailableSteps(rawSteps) {
     if (typeof document === 'undefined') return rawSteps;
-    return rawSteps.filter((step) => !step.element || Boolean(document.querySelector(step.element)));
+    return rawSteps.filter(
+        (step) => !step.element || Boolean(step.tab) || Boolean(step.modal) || Boolean(document.querySelector(step.element))
+    );
 }

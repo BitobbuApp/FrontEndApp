@@ -31,55 +31,57 @@ export default function LocationTab({ formData, setFormData }) {
                 <CardDescription>Dirección y cobertura de tu empresa</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="space-y-2">
-                    <Label className="flex items-center">
-                        Dirección Fiscal *
-                        <InfoTooltip content={tooltips.settings.location.tax_address} />
-                    </Label>
-                    <Textarea
-                        value={formData.tax_address}
-                        onChange={(e) =>
-                            setFormData((prev) => ({ ...prev, tax_address: e.target.value }))
-                        }
-                        placeholder="Av. Principal, Edificio..."
-                    />
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
+                <div data-tour="field-location-address" className="space-y-6">
                     <div className="space-y-2">
-                        <Label>Estado *</Label>
-                        <Select
-                            value={formData.location_state_id?.toString()}
-                            onValueChange={(v) => {
-                                const selectedState = states.find(s => s.id.toString() === v);
-                                setFormData((prev) => ({ 
-                                    ...prev, 
-                                    location_state_id: v,
-                                    location_state: selectedState?.name || ''
-                                }));
-                            }}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Selecciona un estado" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {states.map((e) => (
-                                    <SelectItem key={e.id} value={e.id.toString()}>
-                                        {e.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Ciudad</Label>
-                        <Input
-                            value={formData.location_city}
+                        <Label className="flex items-center">
+                            Dirección Fiscal *
+                            <InfoTooltip content={tooltips.settings.location.tax_address} />
+                        </Label>
+                        <Textarea
+                            value={formData.tax_address}
                             onChange={(e) =>
-                                setFormData((prev) => ({ ...prev, location_city: e.target.value }))
+                                setFormData((prev) => ({ ...prev, tax_address: e.target.value }))
                             }
-                            placeholder="Caracas"
+                            placeholder="Av. Principal, Edificio..."
                         />
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div className="space-y-2">
+                            <Label>Estado *</Label>
+                            <Select
+                                value={formData.location_state_id?.toString()}
+                                onValueChange={(v) => {
+                                    const selectedState = states.find(s => s.id.toString() === v);
+                                    setFormData((prev) => ({ 
+                                        ...prev, 
+                                        location_state_id: v,
+                                        location_state: selectedState?.name || ''
+                                    }));
+                                }}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecciona un estado" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {states.map((e) => (
+                                        <SelectItem key={e.id} value={e.id.toString()}>
+                                            {e.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Ciudad</Label>
+                            <Input
+                                value={formData.location_city}
+                                onChange={(e) =>
+                                    setFormData((prev) => ({ ...prev, location_city: e.target.value }))
+                                }
+                                placeholder="Caracas"
+                            />
+                        </div>
                     </div>
                 </div>
 
