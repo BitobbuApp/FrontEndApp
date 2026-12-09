@@ -55,7 +55,7 @@ export default function ChatPage() {
     }, [isCompleted]);
 
     return (
-        <div className="h-[calc(100vh-8rem)] flex flex-col lg:flex-row gap-0 lg:gap-4 overflow-hidden min-h-0">
+        <div className="h-[calc(100dvh-10rem)] lg:h-[calc(100dvh-8rem)] flex flex-col md:flex-row gap-0 md:gap-4 overflow-hidden min-h-0">
             {(!isMobile || !showMobileChat) && (
                 <ConversationList
                     conversaciones={conversaciones}
@@ -66,7 +66,7 @@ export default function ChatPage() {
                     setSelectedConversation={handleSelectConversation}
                     getOtherParticipant={getOtherParticipant}
                     getUnreadCount={getUnreadCount}
-                    className="w-full lg:w-80 flex-shrink-0"
+                    className="w-full flex-1 md:flex-none md:w-64 lg:w-80 flex-shrink-0"
                 />
             )}
             
