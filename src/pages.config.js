@@ -47,22 +47,24 @@
  *
  * The mainPage value must match a key in the PAGES object exactly.
  */
-import Chat from './features/chat/ChatPage';
-import Configuracion from './features/settings/SettingsPage';
-import Dashboard from './features/dashboard/DashboardPage';
-import Marketplace from './features/marketplace/MarketplacePage';
-import Requests from './features/requests/RequestsPage';
-import RequestFormPage from './features/requests/RequestFormPage';
-import RequestSummaryPage from './features/requests/RequestSummaryPage';
-import ProfilePage from './features/profile/ProfilePage';
-import PublicProfilePage from './features/profile/PublicProfilePage';
+import { lazy } from 'react';
+
+const Chat = lazy(() => import('./features/chat/ChatPage'));
+const Configuracion = lazy(() => import('./features/settings/SettingsPage'));
+const Dashboard = lazy(() => import('./features/dashboard/DashboardPage'));
+const Marketplace = lazy(() => import('./features/marketplace/MarketplacePage'));
+const Requests = lazy(() => import('./features/requests/RequestsPage'));
+const RequestFormPage = lazy(() => import('./features/requests/RequestFormPage'));
+const RequestSummaryPage = lazy(() => import('./features/requests/RequestSummaryPage'));
+const ProfilePage = lazy(() => import('./features/profile/ProfilePage'));
+const PublicProfilePage = lazy(() => import('./features/profile/PublicProfilePage'));
 // import Offers from './features/offers/OffersPage';
-import PosiblesClientes from './features/prospects/ProspectsPage';
-import ProspectDetailPage from './features/prospects/ProspectDetailPage';
-import Proveedores from './features/suppliers/SuppliersPage';
-import QuoteDetailPage from './features/requests/QuoteDetailPage';
-import ProductDetailPage from './features/marketplace/ProductDetailPage';
-import __Layout from './layouts/MainLayout/MainLayout.jsx';
+const PosiblesClientes = lazy(() => import('./features/prospects/ProspectsPage'));
+const ProspectDetailPage = lazy(() => import('./features/prospects/ProspectDetailPage'));
+const Proveedores = lazy(() => import('./features/suppliers/SuppliersPage'));
+const QuoteDetailPage = lazy(() => import('./features/requests/QuoteDetailPage'));
+const ProductDetailPage = lazy(() => import('./features/marketplace/ProductDetailPage'));
+const __Layout = lazy(() => import('./layouts/MainLayout/MainLayout.jsx'));
 
 export const PAGES = {
     "Chat": Chat,
