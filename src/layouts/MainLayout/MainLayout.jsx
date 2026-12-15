@@ -5,8 +5,6 @@ import Sidebar from './Sidebar';
 import TopNavbar from './TopNavbar';
 import MobileBottomNav from './MobileBottomNav';
 import { OnboardingProvider, useAutoOnboardingTour } from '@/features/onboarding/OnboardingContext';
-import OnboardingChecklistWidget from '@/features/onboarding/components/OnboardingChecklistWidget';
-import SupportWhatsAppLink from '@/components/shared/SupportWhatsAppLink';
 import { ONBOARDING_MODULES } from '@/features/onboarding/utils/onboardingRoles';
 import useCompanyProducts from '@/features/profile/hooks/useCompanyProducts';
 
@@ -100,12 +98,6 @@ export default function MainLayout({ children, currentPageName }) {
                     mensajesCount={mensajesCount}
                     onOpenSidebar={() => setSidebarOpen(true)}
                 />
-
-                {/* Floating Profile Onboarding Checklist */}
-                <OnboardingChecklistWidget />
-
-                {/* Floating WhatsApp Support Button (desktop only) */}
-                <SupportWhatsAppLink variant="floating" />
             </div>
         </OnboardingProvider>
     );
