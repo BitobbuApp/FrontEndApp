@@ -116,8 +116,14 @@ export default function ReviewModal({ selectedConversation, user, onDone }) {
     }
 
     const handleSubmit = () => {
+        const trimmedComment = comment.trim();
+        if (!trimmedComment) {
+            toast.error('Por favor escribe un comentario sobre tu experiencia.');
+            return;
+        }
+
         const payload = {
-            comment,
+            comment: trimmedComment,
             is_public: true
         };
 
@@ -137,12 +143,13 @@ export default function ReviewModal({ selectedConversation, user, onDone }) {
         submitMutation.mutate(payload);
     };
 
-    const isComplete = isSupplier 
+    const hasComment = comment.trim().length > 0;
+    const isComplete = hasComment && (isSupplier 
         ? (scores.score_compliance > 0 && scores.score_communication > 0 && scores.score_reliability > 0)
-        : (scores.score_quality > 0 && scores.score_compliance > 0 && scores.score_communication > 0 && scores.score_price > 0);
+        : (scores.score_quality > 0 && scores.score_compliance > 0 && scores.score_communication > 0 && scores.score_price > 0));
 
     return (
-        <div className="absolute inset-0 bg-white/95 backdrop-blur-sm z-50 flex flex-col p-6 animate-in fade-in slide-in-from-bottom-10">
+        <div className="absolute inset-0 bg-white/95 backdrop-blur-sm z-50 flex flex-col p-6 overflow-y-auto animate-in fade-in slide-in-from-bottom-10">
             <div className="max-w-md mx-auto w-full flex-1 flex flex-col">
                 <div className="text-center mb-6">
                     <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-3">
@@ -173,14 +180,24 @@ export default function ReviewModal({ selectedConversation, user, onDone }) {
                     )}
                     
                     <div className="pt-4 border-t border-slate-100">
-                        <label className="text-sm font-semibold text-slate-700 block mb-2">Comentarios (Opcional)</label>
+                        <label htmlFor="review-comment" className="text-sm font-semibold text-slate-700 block mb-2">
+                            Comentarios <span className="text-red-500">*</span>
+                        </label>
                         <textarea 
-                            className="w-full border-slate-200 rounded-xl p-3 text-sm focus:ring-[#D2FC31]"
+                            id="review-comment"
+                            required
+                            maxLength={1000}
+                            className="w-full border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#D2FC31]"
                             rows="3"
                             placeholder="¿Cómo fue tu experiencia trabajando con esta empresa?"
                             value={comment}
                             onChange={(e) => setComment(e.target.value)}
                         />
+                        {!hasComment && (
+                            <p className="text-xs text-slate-400 mt-1">
+                                Escribe un breve comentario para habilitar el envío.
+                            </p>
+                        )}
                     </div>
                 </div>
 

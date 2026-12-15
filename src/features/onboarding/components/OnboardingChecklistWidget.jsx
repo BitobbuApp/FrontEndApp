@@ -133,6 +133,84 @@ export function MobileOnboardingChecklistButton() {
 }
 
 /**
+ * Sidebar "Primeros pasos" trigger + popover for desktop (and drawer).
+ * Lives alongside SupportWhatsAppLink in the Sidebar so nothing floats over Chat or forms.
+ */
+export function SidebarOnboardingChecklistButton({ collapsed = false, onNavigate }) {
+    const navigate = useNavigate();
+    const [open, setOpen] = useState(false);
+    const {
+        checklist,
+        isTourActive,
+        navigateAndStartTour,
+        isLoadingStatus,
+    } = useOnboarding();
+
+    if (isLoadingStatus || isTourActive || checklist.totalCount === 0) {
+        return null;
+    }
+
+    const handleItemClick = (item) => {
+        setOpen(false);
+        if (onNavigate) onNavigate();
+        if (item.tourModule) {
+            navigateAndStartTour(item.tourModule, {
+                resume: false,
+                route: item.route,
+                stepId: item.tourStepId || null,
+            });
+        } else if (item.route) {
+            navigate(item.route);
+        }
+    };
+
+    const countLabel = checklist.isComplete
+        ? `✓ ${checklist.completedCount}/${checklist.totalCount}`
+        : `${checklist.completedCount}/${checklist.totalCount}`;
+
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <button
+                    type="button"
+                    data-tour="onboarding-checklist-widget"
+                    title={`Primeros pasos (${countLabel})`}
+                    className={`w-full flex items-center rounded-xl transition-colors text-sm font-semibold ${
+                        collapsed
+                            ? 'justify-center p-2.5 bg-[#0B2046] text-[#D2FC31] hover:bg-[#132d5e]'
+                            : 'justify-between gap-2 px-3 py-2.5 bg-[#0B2046] text-white hover:bg-[#132d5e]'
+                    }`}
+                >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                        <Sparkles className="w-4 h-4 text-[#D2FC31] shrink-0" />
+                        {!collapsed && <span className="truncate">Primeros pasos</span>}
+                    </span>
+                    {!collapsed && (
+                        <span className="text-[11px] font-bold bg-white/15 text-[#D2FC31] px-2 py-0.5 rounded-full shrink-0">
+                            {countLabel}
+                        </span>
+                    )}
+                </button>
+            </PopoverTrigger>
+            <PopoverContent
+                side="right"
+                align="end"
+                sideOffset={12}
+                collisionPadding={16}
+                className="w-[380px] max-w-[calc(100vw-2rem)] max-h-[80vh] flex flex-col p-0 rounded-2xl overflow-hidden shadow-2xl border-slate-200 bg-white z-[60]"
+            >
+                <ChecklistContent
+                    checklist={checklist}
+                    onItemClick={handleItemClick}
+                    onClose={() => setOpen(false)}
+                    closeIcon="x"
+                />
+            </PopoverContent>
+        </Popover>
+    );
+}
+
+/**
  * Desktop floating "Primeros pasos" widget (>= lg only).
  */
 export default function OnboardingChecklistWidget() {

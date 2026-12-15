@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useMySubscription, isFreePlan, planLabel } from '@/features/subscription/hooks/useMySubscription';
 import SupportWhatsAppLink from '@/components/shared/SupportWhatsAppLink';
+import { SidebarOnboardingChecklistButton } from '@/features/onboarding/components/OnboardingChecklistWidget';
 
 const MENU_ITEMS = [
     { name: 'Resumen', icon: LayoutDashboard, page: 'Dashboard', roles: ['buyer', 'supplier'] },
@@ -205,11 +206,17 @@ export default function Sidebar({
                         Ayuda
                     </p>
                 )}
-                <SupportWhatsAppLink
-                    variant="sidebar"
-                    collapsed={collapsed}
-                    onClick={onClose}
-                />
+                <div className="space-y-1.5">
+                    <SidebarOnboardingChecklistButton
+                        collapsed={collapsed}
+                        onNavigate={onClose}
+                    />
+                    <SupportWhatsAppLink
+                        variant="sidebar"
+                        collapsed={collapsed}
+                        onClick={onClose}
+                    />
+                </div>
             </nav>
 
             {/* Trust Score & Plan Badge Area */}

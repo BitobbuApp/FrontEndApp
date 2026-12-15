@@ -1,162 +1,269 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, ArrowRight, ArrowLeft, Building2, Store, Repeat, Loader2 } from 'lucide-react';
+import {
+    Check,
+    ArrowRight,
+    Building2,
+    Store,
+    Repeat,
+    Loader2,
+    Eye,
+    EyeOff,
+    ChevronRight,
+    ChevronDown,
+    WifiOff,
+    RotateCw,
+} from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '../AuthContext';
 import useAppMetadata from '../../appMetadata/hooks/useAppMetadata';
-import { Eye, EyeOff } from 'lucide-react';
 import {
     DEFAULT_AREA_CODE,
-    buildAreaCodeOptions,
     sanitizePhoneDigits,
     validateRegistrationPhone,
 } from '../utils/phoneValidation';
-
-const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!#%*?&])[A-Za-z\d@$!#%*?&]{8,}$/;
+import {
+    validateRegisterPassword,
+    validateStep2,
+    validateStep3,
+    isNetworkConnectionError,
+    saveRegisterDraft,
+    loadRegisterDraft,
+    clearRegisterDraft,
+} from '../utils/registerValidation';
 
 const variants = {
     initial: (direction) => ({
-        x: direction > 0 ? 50 : -50,
-        opacity: 0
+        x: direction > 0 ? 36 : -36,
+        opacity: 0,
     }),
     animate: {
         x: 0,
         opacity: 1,
         transition: {
-            duration: 0.3,
-            ease: 'easeInOut'
-        }
+            duration: 0.22,
+            ease: 'easeOut',
+        },
     },
     exit: (direction) => ({
-        x: direction > 0 ? -50 : 50,
+        x: direction > 0 ? -36 : 36,
         opacity: 0,
         transition: {
-            duration: 0.3,
-            ease: 'easeInOut'
-        }
-    })
+            duration: 0.18,
+            ease: 'easeIn',
+        },
+    }),
+};
+
+const ROLE_OPTIONS = [
+    {
+        value: 'buyer_only',
+        title: 'Comprar para mi negocio',
+        description: 'Compara proveedores y consigue mejores precios.',
+        Icon: Building2,
+    },
+    {
+        value: 'seller_only',
+        title: 'Vender como proveedor',
+        description: 'Recibe solicitudes y cotiza directo a empresas.',
+        Icon: Store,
+    },
+    {
+        value: 'both',
+        title: 'Comprar y vender',
+        description: 'Consigue mejores precios y vende a empresas.',
+        Icon: Repeat,
+    },
+];
+
+const INITIAL_FORM = {
+    roleType: '',
+    first_name: '',
+    last_name: '',
+    trade_name: '',
+    sector_id: '',
+    state_id: '',
+    email: '',
+    area_code: DEFAULT_AREA_CODE,
+    phone_number: '',
+    password: '',
 };
 
 export default function RegisterWizard({ onGoToLogin }) {
     const navigate = useNavigate();
     const { register } = useAuth();
-    const { countries, states, categoryOptions, isLoading: isLoadingMetadata } = useAppMetadata();
-    const areaCodeOptions = buildAreaCodeOptions(countries);
+    const { states, categoryOptions, isLoading: isLoadingMetadata } = useAppMetadata();
 
-    const [step, setStep] = useState(1);
+    const initialDraftRef = useRef(undefined);
+    if (initialDraftRef.current === undefined) {
+        initialDraftRef.current = loadRegisterDraft();
+    }
+
+    const [step, setStep] = useState(() => initialDraftRef.current?.step ?? 1);
     const [direction, setDirection] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
+    const [isConnectionError, setIsConnectionError] = useState(false);
+    const [fieldErrors, setFieldErrors] = useState({});
     const [showPassword, setShowPassword] = useState(false);
+    const hasSubmittedRef = useRef(false);
 
-    const [form, setForm] = useState({
-        roleType: '',
-        first_name: '',
-        last_name: '',
-        trade_name: '',
-        sector_id: '',
-        state_id: '',
-        email: '',
+    const [form, setForm] = useState(() => ({
+        ...INITIAL_FORM,
+        ...(initialDraftRef.current?.form || {}),
         area_code: DEFAULT_AREA_CODE,
-        phone_number: '',
         password: '',
-        confirm_password: '',
-        accepted_terms: false,
-    });
+    }));
 
-    const handleChange = (e) => {
-        const { name, value, type, checked } = e.target;
-        const nextValue = name === 'phone_number'
-            ? sanitizePhoneDigits(value)
-            : (type === 'checkbox' ? checked : value);
-        setForm(prev => ({
-            ...prev,
-            [name]: nextValue
-        }));
+    // Persist progress to localStorage across app switches (never storing password)
+    useEffect(() => {
+        if (hasSubmittedRef.current) return;
+        saveRegisterDraft({ step, form });
+    }, [
+        step,
+        form.roleType,
+        form.first_name,
+        form.last_name,
+        form.trade_name,
+        form.sector_id,
+        form.state_id,
+        form.phone_number,
+        form.email,
+    ]);
+
+    const scrollToField = (fieldId) => {
+        if (!fieldId || typeof document === 'undefined') return;
+        requestAnimationFrame(() => {
+            const el = document.getElementById(fieldId);
+            if (!el) return;
+            try {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } catch {
+                el.scrollIntoView();
+            }
+            if (typeof el.focus === 'function') {
+                try {
+                    el.focus({ preventScroll: true });
+                } catch {
+                    el.focus();
+                }
+            }
+        });
     };
 
-    const handleSelectChange = (name, value) => {
-        setForm(prev => ({ ...prev, [name]: value }));
+    const clearFieldError = (name) => {
+        setFieldErrors((prev) => {
+            if (!prev[name]) return prev;
+            const next = { ...prev };
+            delete next[name];
+            return next;
+        });
+    };
+
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        const nextValue = name === 'phone_number' ? sanitizePhoneDigits(value) : value;
+        setForm((prev) => ({
+            ...prev,
+            [name]: nextValue,
+        }));
+        clearFieldError(name);
+        if (error) setError('');
+        if (isConnectionError) setIsConnectionError(false);
+    };
+
+    const handleRoleSelect = (roleValue) => {
+        if (isLoading) return;
+        setError('');
+        setIsConnectionError(false);
+        setFieldErrors({});
+        setForm((prev) => ({ ...prev, roleType: roleValue }));
+        setDirection(1);
+        setStep(2);
     };
 
     const nextStep = () => {
         setError('');
-        if (step === 1) {
-            if (!form.roleType) {
-                setError('Por favor selecciona para qué usarás Bitobbu.');
-                return;
-            }
-        }
+        setIsConnectionError(false);
+
         if (step === 2) {
-            if (!form.first_name || !form.last_name || !form.trade_name || !form.sector_id || !form.state_id || !form.email) {
-                setError('Por favor completa todos los campos.');
+            const check = validateStep2(form);
+            if (!check.valid) {
+                setFieldErrors(check.errors);
+                scrollToField(check.firstErrorField);
                 return;
             }
-            const phoneCheck = validateRegistrationPhone(form.area_code, form.phone_number);
-            if (!phoneCheck.valid) {
-                setError(phoneCheck.error);
-                return;
-            }
+            setFieldErrors({});
+            setDirection(1);
+            setStep(3);
         }
-        setDirection(1);
-        setStep(prev => prev + 1);
     };
 
     const prevStep = () => {
+        if (isLoading) return;
         setError('');
+        setIsConnectionError(false);
+        setFieldErrors({});
         setDirection(-1);
-        setStep(prev => prev - 1);
+        setStep((prev) => Math.max(1, prev - 1));
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const submitRegistration = async () => {
+        if (isLoading) return;
         setError('');
+        setIsConnectionError(false);
 
-        if (step !== 3) {
-            nextStep();
-            return;
-        }
-
-        if (!form.password || form.password !== form.confirm_password) {
-            setError('Las contraseñas no coinciden o están vacías.');
-            return;
-        }
-        if (!PASSWORD_REGEX.test(form.password)) {
-            setError('La contraseña debe tener mínimo 8 caracteres, mayúscula, minúscula, número y carácter especial.');
-            return;
-        }
-        if (!form.accepted_terms) {
-            setError('Debes aceptar los Términos de Servicio y la Política de Privacidad.');
+        // Ensure Step 2 data is still valid (e.g. if restored from draft)
+        const step2Check = validateStep2(form);
+        if (!step2Check.valid) {
+            setFieldErrors(step2Check.errors);
+            setDirection(-1);
+            setStep(2);
+            setTimeout(() => scrollToField(step2Check.firstErrorField), 260);
             return;
         }
 
+        const step3Check = validateStep3(form);
+        if (!step3Check.valid) {
+            setFieldErrors(step3Check.errors);
+            scrollToField(step3Check.firstErrorField);
+            return;
+        }
+
+        setFieldErrors({});
         setIsLoading(true);
+
         try {
-            const phoneCheck = validateRegistrationPhone(form.area_code, form.phone_number);
+            const phoneCheck = validateRegistrationPhone(DEFAULT_AREA_CODE, form.phone_number);
             if (!phoneCheck.valid) {
-                setError(phoneCheck.error);
+                setFieldErrors({ phone_number: phoneCheck.error });
+                setDirection(-1);
+                setStep(2);
                 setIsLoading(false);
+                setTimeout(() => scrollToField('phone_number'), 260);
                 return;
             }
 
             const payload = {
-                ...form,
+                first_name: form.first_name.trim(),
+                last_name: form.last_name.trim(),
+                trade_name: form.trade_name.trim(),
+                sector_id: form.sector_id,
+                state_id: form.state_id,
+                email: form.email.trim(),
+                password: form.password,
                 area_code: phoneCheck.area_code,
                 phone_number: phoneCheck.phone_number,
                 country_id: '1',
                 can_buy: form.roleType === 'buyer_only' || form.roleType === 'both',
                 can_sell: form.roleType === 'seller_only' || form.roleType === 'both',
             };
-            delete payload.roleType;
-            delete payload.confirm_password;
-            delete payload.accepted_terms;
 
             const onboardingState = {
-                tradeName: form.trade_name,
+                tradeName: payload.trade_name,
                 canBuy: payload.can_buy,
                 canSell: payload.can_sell,
                 sectorId: form.sector_id,
@@ -171,6 +278,9 @@ export default function RegisterWizard({ onGoToLogin }) {
 
             await register(payload);
 
+            hasSubmittedRef.current = true;
+            clearRegisterDraft();
+
             // Transition smoothly to role-differentiated onboarding (Ticket #63)
             navigate('/onboarding/preparando', {
                 replace: true,
@@ -182,17 +292,49 @@ export default function RegisterWizard({ onGoToLogin }) {
             } catch {
                 // ignore storage errors
             }
-            setError(err.message || 'Error al registrar. Intenta de nuevo.');
+
+            if (isNetworkConnectionError(err)) {
+                setIsConnectionError(true);
+                setError('');
+            } else {
+                const status = err?.response?.status;
+                const apiMessage =
+                    err?.userMessage ||
+                    err?.normalizedError?.message ||
+                    err?.message ||
+                    'No pudimos completar tu registro. Intenta nuevamente.';
+
+                if (status === 409) {
+                    setFieldErrors((prev) => ({
+                        ...prev,
+                        email: apiMessage,
+                    }));
+                    scrollToField('email');
+                } else {
+                    setError(apiMessage);
+                }
+            }
         } finally {
             setIsLoading(false);
         }
     };
 
-    // Calculate progress percentage
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (step === 2) {
+            nextStep();
+            return;
+        }
+        if (step === 3) {
+            await submitRegistration();
+        }
+    };
+
     const progress = (step / 3) * 100;
+    const pwdStatus = validateRegisterPassword(form.password);
 
     return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative">
+        <div className="min-h-[100dvh] bg-white lg:bg-slate-50 flex lg:items-center lg:justify-center lg:p-8 relative">
             {isLoading && (
                 <div
                     role="status"
@@ -205,7 +347,7 @@ export default function RegisterWizard({ onGoToLogin }) {
                             <Loader2 className="w-7 h-7 text-[#D2FC31] animate-spin" />
                         </div>
                         <h3 className="text-xl font-extrabold text-[#0B2046]">
-                            Creando tu empresa...
+                            Creando tu cuenta...
                         </h3>
                         <p className="text-sm text-slate-500 mt-2 leading-relaxed">
                             Estamos registrando tu cuenta y preparando tu espacio en Bitobbu. No cierres esta ventana.
@@ -214,28 +356,24 @@ export default function RegisterWizard({ onGoToLogin }) {
                 </div>
             )}
 
-            <Link 
-                to="/" 
-                onClick={(e) => {
-                    if (isLoading) e.preventDefault();
-                }}
-                aria-disabled={isLoading}
-                className={`absolute top-4 left-4 sm:top-6 sm:left-6 lg:top-8 lg:left-8 flex items-center gap-2 text-slate-500 hover:text-[#0B2046] font-semibold transition-colors z-50 bg-white/80 backdrop-blur-sm py-2 px-3 sm:px-4 rounded-xl shadow-sm border border-slate-200 ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
-            >
-                <ArrowLeft className="w-5 h-5" />
-                <span className="hidden sm:inline">Volver</span>
-            </Link>
-
-            <div className="bg-white rounded-3xl shadow-xl w-full max-w-5xl overflow-hidden flex min-h-[600px] relative z-10">
-                
-                {/* Left Sidebar (Hidden on Mobile) */}
+            <div className="bg-white w-full lg:rounded-3xl lg:shadow-xl lg:max-w-5xl lg:overflow-hidden flex lg:min-h-[600px] relative z-10">
+                {/* Left Sidebar (Desktop only) */}
                 <div className="hidden lg:flex lg:w-2/5 bg-[#0B2046] p-10 flex-col relative text-white">
-                    <div className="flex items-center gap-2 mb-16 z-10">
+                    <Link
+                        to="/"
+                        onClick={(e) => {
+                            if (isLoading) e.preventDefault();
+                        }}
+                        aria-label="Ir al inicio de Bitobbu"
+                        className={`inline-flex items-center gap-2.5 mb-16 z-10 w-fit min-h-[44px] ${
+                            isLoading ? 'pointer-events-none opacity-60' : 'hover:opacity-90 transition-opacity'
+                        }`}
+                    >
                         <div className="w-10 h-10 bg-[#D2FC31] rounded-lg flex items-center justify-center">
                             <span className="font-extrabold text-2xl text-[#0B2046]">B</span>
                         </div>
                         <span className="font-bold text-2xl tracking-tight">Bitobbu</span>
-                    </div>
+                    </Link>
 
                     <div className="flex-1 flex flex-col items-center justify-center z-10 text-center">
                         <div className="relative w-32 h-32 mb-10 flex items-center justify-center">
@@ -271,34 +409,47 @@ export default function RegisterWizard({ onGoToLogin }) {
                             Queremos mostrarte las herramientas que realmente necesitas para hacer crecer tu negocio.
                         </p>
                     </div>
-                    
-                    {/* Decorative Background Elements */}
+
                     <div className="absolute top-0 right-0 w-64 h-64 bg-[#D2FC31]/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
                     <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/4 pointer-events-none" />
                 </div>
 
-                {/* Right Content */}
-                <div className="w-full lg:w-3/5 p-8 sm:p-12 flex flex-col relative overflow-hidden bg-white">
-                    {/* Mobile Header */}
-                    <div className="lg:hidden flex items-center justify-between mb-8">
-                        <div className="flex items-center gap-2">
+                {/* Form Content — Full-bleed white with 16px (px-4) horizontal margin on mobile */}
+                <form
+                    onSubmit={handleSubmit}
+                    noValidate
+                    className="w-full lg:w-3/5 px-4 py-4 sm:px-8 sm:py-8 lg:p-12 flex flex-col relative bg-white"
+                >
+                    {/* Mobile Header — Clickable Bitobbu Logo (no back arrow) */}
+                    <div className="lg:hidden flex items-center justify-between mb-4">
+                        <Link
+                            to="/"
+                            onClick={(e) => {
+                                if (isLoading) e.preventDefault();
+                            }}
+                            aria-label="Ir al inicio de Bitobbu"
+                            className={`inline-flex items-center gap-2 min-h-[44px] ${
+                                isLoading ? 'pointer-events-none opacity-60' : ''
+                            }`}
+                        >
                             <div className="w-8 h-8 bg-[#D2FC31] rounded-lg flex items-center justify-center">
                                 <span className="font-extrabold text-xl text-[#0B2046]">B</span>
                             </div>
                             <span className="font-bold text-xl text-[#0B2046] tracking-tight">Bitobbu</span>
-                        </div>
+                        </Link>
+                        <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                            Paso {step} de 3
+                        </span>
+                    </div>
+
+                    {/* Desktop Step Indicator */}
+                    <div className="hidden lg:block mb-6">
                         <span className="text-sm font-semibold text-slate-500">
                             Paso {step} de 3
                         </span>
                     </div>
 
-                    <div className="hidden lg:block mb-8">
-                        <span className="text-sm font-semibold text-slate-500">
-                            Paso {step} de 3
-                        </span>
-                    </div>
-
-                    <div className="flex-1 relative">
+                    <div className="flex-1 flex flex-col">
                         <AnimatePresence custom={direction} mode="wait">
                             {step === 1 && (
                                 <motion.div
@@ -308,69 +459,79 @@ export default function RegisterWizard({ onGoToLogin }) {
                                     initial="initial"
                                     animate="animate"
                                     exit="exit"
-                                    className="h-full flex flex-col"
+                                    className="flex-1 flex flex-col"
                                 >
-                                    <h3 className="text-3xl font-extrabold text-[#0B2046] mb-8">
-                                        ¿Para qué usarás Bitobbu?
-                                    </h3>
-                                    
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => handleSelectChange('roleType', 'buyer_only')}
-                                            className={`p-6 text-left rounded-2xl border-2 transition-all flex flex-col relative ${
-                                                form.roleType === 'buyer_only' 
-                                                ? 'border-[#0B2046] bg-slate-50' 
-                                                : 'border-slate-100 hover:border-slate-200'
-                                            }`}
-                                        >
-                                            <Building2 className={`w-8 h-8 mb-4 ${form.roleType === 'buyer_only' ? 'text-[#0B2046]' : 'text-slate-400'}`} />
-                                            <h4 className="font-bold text-lg text-[#0B2046] mb-2">Comprar para negocio</h4>
-                                            <p className="text-sm text-slate-500">Cotiza múltiples proveedores y abastece tu empresa al mejor precio.</p>
-                                            {form.roleType === 'buyer_only' && (
-                                                <div className="absolute bottom-4 right-4 text-[#0B2046]">
-                                                    <Check className="w-5 h-5" />
-                                                </div>
-                                            )}
-                                        </button>
+                                    <div className="mb-5">
+                                        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B2046] leading-tight">
+                                            ¿Qué quieres hacer hoy?
+                                        </h1>
+                                        <p className="text-sm sm:text-base text-slate-500 mt-1">
+                                            Crea tu cuenta gratis en 1 minuto.
+                                        </p>
+                                    </div>
 
-                                        <button
-                                            type="button"
-                                            onClick={() => handleSelectChange('roleType', 'seller_only')}
-                                            className={`p-6 text-left rounded-2xl border-2 transition-all flex flex-col relative ${
-                                                form.roleType === 'seller_only' 
-                                                ? 'border-[#0B2046] bg-slate-50' 
-                                                : 'border-slate-100 hover:border-slate-200'
-                                            }`}
-                                        >
-                                            <Store className={`w-8 h-8 mb-4 ${form.roleType === 'seller_only' ? 'text-[#0B2046]' : 'text-slate-400'}`} />
-                                            <h4 className="font-bold text-lg text-[#0B2046] mb-2">Vender / Proveedor</h4>
-                                            <p className="text-sm text-slate-500">Ofrece tus productos, recibe solicitudes de cotización y expande tu cartera.</p>
-                                            {form.roleType === 'seller_only' && (
-                                                <div className="absolute bottom-4 right-4 text-[#0B2046]">
-                                                    <Check className="w-5 h-5" />
-                                                </div>
-                                            )}
-                                        </button>
-                                        
-                                        <button
-                                            type="button"
-                                            onClick={() => handleSelectChange('roleType', 'both')}
-                                            className={`p-6 text-left rounded-2xl border-2 transition-all flex flex-col relative sm:col-span-2 ${
-                                                form.roleType === 'both' 
-                                                ? 'border-[#0B2046] bg-slate-50' 
-                                                : 'border-slate-100 hover:border-slate-200'
-                                            }`}
-                                        >
-                                            <Repeat className={`w-8 h-8 mb-4 ${form.roleType === 'both' ? 'text-[#0B2046]' : 'text-slate-400'}`} />
-                                            <h4 className="font-bold text-lg text-[#0B2046] mb-2">Ambos</h4>
-                                            <p className="text-sm text-slate-500">Compra insumos para tu empresa y distribuye tus propios productos en el Marketplace.</p>
-                                            {form.roleType === 'both' && (
-                                                <div className="absolute bottom-4 right-4 text-[#0B2046]">
-                                                    <Check className="w-5 h-5" />
-                                                </div>
-                                            )}
-                                        </button>
+                                    <div className="space-y-3">
+                                        {ROLE_OPTIONS.map(({ value, title, description, Icon }) => {
+                                            const isSelected = form.roleType === value;
+                                            return (
+                                                <button
+                                                    key={value}
+                                                    type="button"
+                                                    onClick={() => handleRoleSelect(value)}
+                                                    className={`group w-full p-4 text-left rounded-2xl border-2 transition-all flex items-center gap-3.5 min-h-[72px] active:scale-[0.99] ${
+                                                        isSelected
+                                                            ? 'border-[#0B2046] bg-slate-50'
+                                                            : 'border-slate-200 hover:border-[#0B2046]/40 bg-white'
+                                                    }`}
+                                                >
+                                                    <div
+                                                        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                                                            isSelected
+                                                                ? 'bg-[#0B2046] text-[#D2FC31]'
+                                                                : 'bg-slate-100 text-[#0B2046] group-hover:bg-[#0B2046]/10'
+                                                        }`}
+                                                    >
+                                                        <Icon className="w-5 h-5" />
+                                                    </div>
+
+                                                    <div className="flex-1 min-w-0">
+                                                        <h2 className="font-bold text-base text-[#0B2046] leading-snug">
+                                                            {title}
+                                                        </h2>
+                                                        <p className="text-xs sm:text-sm text-slate-500 mt-0.5 leading-snug">
+                                                            {description}
+                                                        </p>
+                                                    </div>
+
+                                                    <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-[#0B2046] group-hover:translate-x-0.5 transition-all shrink-0" />
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="mt-5 pt-2 flex justify-center">
+                                        {onGoToLogin ? (
+                                            <button
+                                                type="button"
+                                                onClick={onGoToLogin}
+                                                className="min-h-[44px] px-3 inline-flex items-center justify-center gap-1.5 text-sm text-slate-600"
+                                            >
+                                                <span>¿Ya tienes cuenta?</span>
+                                                <span className="font-bold text-[#012D61] hover:underline">
+                                                    Inicia sesión
+                                                </span>
+                                            </button>
+                                        ) : (
+                                            <Link
+                                                to="/login"
+                                                className="min-h-[44px] px-3 inline-flex items-center justify-center gap-1.5 text-sm text-slate-600"
+                                            >
+                                                <span>¿Ya tienes cuenta?</span>
+                                                <span className="font-bold text-[#012D61] hover:underline">
+                                                    Inicia sesión
+                                                </span>
+                                            </Link>
+                                        )}
                                     </div>
                                 </motion.div>
                             )}
@@ -383,94 +544,206 @@ export default function RegisterWizard({ onGoToLogin }) {
                                     initial="initial"
                                     animate="animate"
                                     exit="exit"
-                                    className="h-full flex flex-col"
+                                    className="flex-1 flex flex-col"
                                 >
-                                    <h3 className="text-3xl font-extrabold text-[#0B2046] mb-8">
-                                        Cuéntanos sobre ti
-                                    </h3>
-                                    
-                                    <div className="space-y-5 flex-1">
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="first_name" className="text-sm font-bold text-[#0B2046]">Nombres</Label>
-                                                <Input id="first_name" name="first_name" value={form.first_name} onChange={handleChange} placeholder="Ej. Carlos" className="h-11 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]" />
+                                    <div className="mb-5">
+                                        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B2046] leading-tight">
+                                            Datos de tu negocio
+                                        </h1>
+                                        <p className="text-sm text-slate-500 mt-1">
+                                            Cuéntanos quién eres y en qué sector operas.
+                                        </p>
+                                    </div>
+
+                                    <div className="space-y-4 flex-1">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="first_name" className="text-sm font-bold text-[#0B2046]">
+                                                    Nombres
+                                                </Label>
+                                                <Input
+                                                    id="first_name"
+                                                    name="first_name"
+                                                    autoComplete="given-name"
+                                                    value={form.first_name}
+                                                    onChange={handleChange}
+                                                    placeholder="Ej. Carlos"
+                                                    aria-invalid={Boolean(fieldErrors.first_name)}
+                                                    className={`w-full min-h-[48px] h-12 text-base rounded-xl ${
+                                                        fieldErrors.first_name
+                                                            ? 'border-red-500 focus-visible:ring-red-500'
+                                                            : 'border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]'
+                                                    }`}
+                                                />
+                                                {fieldErrors.first_name && (
+                                                    <p role="alert" className="text-xs font-medium text-red-600">
+                                                        {fieldErrors.first_name}
+                                                    </p>
+                                                )}
                                             </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="last_name" className="text-sm font-bold text-[#0B2046]">Apellidos</Label>
-                                                <Input id="last_name" name="last_name" value={form.last_name} onChange={handleChange} placeholder="Ej. Pérez" className="h-11 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]" />
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="last_name" className="text-sm font-bold text-[#0B2046]">
+                                                    Apellidos
+                                                </Label>
+                                                <Input
+                                                    id="last_name"
+                                                    name="last_name"
+                                                    autoComplete="family-name"
+                                                    value={form.last_name}
+                                                    onChange={handleChange}
+                                                    placeholder="Ej. Pérez"
+                                                    aria-invalid={Boolean(fieldErrors.last_name)}
+                                                    className={`w-full min-h-[48px] h-12 text-base rounded-xl ${
+                                                        fieldErrors.last_name
+                                                            ? 'border-red-500 focus-visible:ring-red-500'
+                                                            : 'border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]'
+                                                    }`}
+                                                />
+                                                {fieldErrors.last_name && (
+                                                    <p role="alert" className="text-xs font-medium text-red-600">
+                                                        {fieldErrors.last_name}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
 
-                                        <div className="space-y-2">
-                                            <Label htmlFor="trade_name" className="text-sm font-bold text-[#0B2046]">Nombre de la empresa</Label>
-                                            <Input id="trade_name" name="trade_name" value={form.trade_name} onChange={handleChange} placeholder="Ej. Distribuidora El Sol" className="h-11 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]" />
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="trade_name" className="text-sm font-bold text-[#0B2046]">
+                                                Nombre de la empresa
+                                            </Label>
+                                            <Input
+                                                id="trade_name"
+                                                name="trade_name"
+                                                autoComplete="organization"
+                                                value={form.trade_name}
+                                                onChange={handleChange}
+                                                placeholder="Ej. Distribuidora El Sol"
+                                                aria-invalid={Boolean(fieldErrors.trade_name)}
+                                                className={`w-full min-h-[48px] h-12 text-base rounded-xl ${
+                                                    fieldErrors.trade_name
+                                                        ? 'border-red-500 focus-visible:ring-red-500'
+                                                        : 'border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]'
+                                                }`}
+                                            />
+                                            {fieldErrors.trade_name && (
+                                                <p role="alert" className="text-xs font-medium text-red-600">
+                                                    {fieldErrors.trade_name}
+                                                </p>
+                                            )}
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="sector_id" className="text-sm font-bold text-[#0B2046]">Sector / Categoría principal</Label>
-                                                <Select value={form.sector_id?.toString()} onValueChange={(val) => handleSelectChange('sector_id', val)}>
-                                                    <SelectTrigger className="w-full h-11 border-slate-200">
-                                                        <SelectValue placeholder="Selecciona un sector" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {categoryOptions?.map((cat) => (
-                                                            <SelectItem key={cat.id} value={cat.id.toString()}>{cat.label}</SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="state_id" className="text-sm font-bold text-[#0B2046]">Estado / Ubicación</Label>
-                                                <Select value={form.state_id?.toString()} onValueChange={(val) => handleSelectChange('state_id', val)}>
-                                                    <SelectTrigger className="w-full h-11 border-slate-200">
-                                                        <SelectValue placeholder="Selecciona el estado" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {states?.map((s) => (
-                                                            <SelectItem key={s.id} value={s.id.toString()}>{s.name}</SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <Label htmlFor="email" className="text-sm font-bold text-[#0B2046]">Correo electrónico</Label>
-                                            <Input id="email" name="email" type="email" value={form.email} onChange={handleChange} placeholder="tu@empresa.com" className="h-11 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]" />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <Label htmlFor="phone_number" className="text-sm font-bold text-[#0B2046]">Teléfono de contacto / empresa</Label>
-                                            <div className="flex gap-3">
-                                                <div className="w-32 sm:w-36 shrink-0">
-                                                    <Select
-                                                        value={form.area_code}
-                                                        onValueChange={(val) => handleSelectChange('area_code', val)}
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="sector_id" className="text-sm font-bold text-[#0B2046]">
+                                                    Sector / Categoría principal
+                                                </Label>
+                                                <div className="relative">
+                                                    <select
+                                                        id="sector_id"
+                                                        name="sector_id"
+                                                        value={form.sector_id?.toString() || ''}
+                                                        onChange={handleChange}
+                                                        aria-invalid={Boolean(fieldErrors.sector_id)}
+                                                        className={`appearance-none w-full min-h-[48px] h-12 rounded-xl border bg-white px-3.5 pr-10 text-base focus:outline-none focus:ring-1 ${
+                                                            !form.sector_id ? 'text-slate-400' : 'text-slate-900'
+                                                        } ${
+                                                            fieldErrors.sector_id
+                                                                ? 'border-red-500 focus:ring-red-500'
+                                                                : 'border-slate-200 focus:ring-[#0B2046]'
+                                                        }`}
                                                     >
-                                                        <SelectTrigger aria-label="Código de área" className="w-full h-11 border-slate-200">
-                                                            <SelectValue placeholder="+58" />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {areaCodeOptions.map((opt) => (
-                                                                <SelectItem key={opt.value} value={opt.value}>
-                                                                    {opt.label}
-                                                                </SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
+                                                        <option value="" disabled>
+                                                            {isLoadingMetadata ? 'Cargando sectores...' : 'Selecciona un sector'}
+                                                        </option>
+                                                        {categoryOptions?.map((cat) => (
+                                                            <option key={cat.id} value={cat.id.toString()} className="text-slate-900">
+                                                                {cat.label}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                                                 </div>
-                                                <Input
+                                                {fieldErrors.sector_id && (
+                                                    <p role="alert" className="text-xs font-medium text-red-600">
+                                                        {fieldErrors.sector_id}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="state_id" className="text-sm font-bold text-[#0B2046]">
+                                                    Estado / Ubicación
+                                                </Label>
+                                                <div className="relative">
+                                                    <select
+                                                        id="state_id"
+                                                        name="state_id"
+                                                        value={form.state_id?.toString() || ''}
+                                                        onChange={handleChange}
+                                                        aria-invalid={Boolean(fieldErrors.state_id)}
+                                                        className={`appearance-none w-full min-h-[48px] h-12 rounded-xl border bg-white px-3.5 pr-10 text-base focus:outline-none focus:ring-1 ${
+                                                            !form.state_id ? 'text-slate-400' : 'text-slate-900'
+                                                        } ${
+                                                            fieldErrors.state_id
+                                                                ? 'border-red-500 focus:ring-red-500'
+                                                                : 'border-slate-200 focus:ring-[#0B2046]'
+                                                        }`}
+                                                    >
+                                                        <option value="" disabled>
+                                                            {isLoadingMetadata ? 'Cargando estados...' : 'Selecciona el estado'}
+                                                        </option>
+                                                        {states?.map((s) => (
+                                                            <option key={s.id} value={s.id.toString()} className="text-slate-900">
+                                                                {s.name}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                                </div>
+                                                {fieldErrors.state_id && (
+                                                    <p role="alert" className="text-xs font-medium text-red-600">
+                                                        {fieldErrors.state_id}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="phone_number" className="text-sm font-bold text-[#0B2046]">
+                                                Teléfono de contacto / empresa
+                                            </Label>
+                                            <div
+                                                className={`flex items-center w-full min-h-[48px] h-12 rounded-xl border bg-white overflow-hidden focus-within:ring-1 ${
+                                                    fieldErrors.phone_number
+                                                        ? 'border-red-500 focus-within:ring-red-500'
+                                                        : 'border-slate-200 focus-within:ring-[#0B2046]'
+                                                }`}
+                                            >
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="px-3.5 h-full inline-flex items-center bg-slate-100 text-slate-500 font-semibold text-base border-r border-slate-200 select-none shrink-0"
+                                                >
+                                                    +58
+                                                </span>
+                                                <input
                                                     id="phone_number"
                                                     name="phone_number"
                                                     type="tel"
-                                                    inputMode="numeric"
+                                                    inputMode="tel"
+                                                    autoComplete="tel-national"
                                                     value={form.phone_number}
                                                     onChange={handleChange}
-                                                    placeholder="Ej. 4121234567"
-                                                    className="h-11 flex-1 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]"
+                                                    placeholder="0414 1234567"
+                                                    aria-invalid={Boolean(fieldErrors.phone_number)}
+                                                    className="w-full h-full px-3.5 text-base text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
                                                 />
                                             </div>
+                                            {fieldErrors.phone_number && (
+                                                <p role="alert" className="text-xs font-medium text-red-600">
+                                                    {fieldErrors.phone_number}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
                                 </motion.div>
@@ -484,92 +757,111 @@ export default function RegisterWizard({ onGoToLogin }) {
                                     initial="initial"
                                     animate="animate"
                                     exit="exit"
-                                    className="h-full flex flex-col"
+                                    className="flex-1 flex flex-col"
                                 >
-                                    <h3 className="text-3xl font-extrabold text-[#0B2046] mb-8">
-                                        Protege tu cuenta
-                                    </h3>
-                                    
-                                    <div className="space-y-6 flex-1">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="password" className="text-sm font-bold text-[#0B2046]">Contraseña</Label>
+                                    <div className="mb-5">
+                                        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B2046] leading-tight">
+                                            Datos de acceso
+                                        </h1>
+                                        <p className="text-sm text-slate-500 mt-1">
+                                            Con estos datos ingresarás a tu cuenta de Bitobbu.
+                                        </p>
+                                    </div>
+
+                                    <div className="space-y-5 flex-1">
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="email" className="text-sm font-bold text-[#0B2046]">
+                                                Correo electrónico
+                                            </Label>
+                                            <Input
+                                                id="email"
+                                                name="email"
+                                                type="email"
+                                                inputMode="email"
+                                                autoComplete="email"
+                                                value={form.email}
+                                                onChange={handleChange}
+                                                placeholder="tu@empresa.com"
+                                                aria-invalid={Boolean(fieldErrors.email)}
+                                                className={`w-full min-h-[48px] h-12 text-base rounded-xl ${
+                                                    fieldErrors.email
+                                                        ? 'border-red-500 focus-visible:ring-red-500'
+                                                        : 'border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]'
+                                                }`}
+                                            />
+                                            {fieldErrors.email && (
+                                                <p role="alert" className="text-xs font-medium text-red-600">
+                                                    {fieldErrors.email}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="password" className="text-sm font-bold text-[#0B2046]">
+                                                Contraseña
+                                            </Label>
                                             <div className="relative">
-                                                <Input 
-                                                    id="password" 
-                                                    name="password" 
-                                                    type={showPassword ? "text" : "password"} 
-                                                    value={form.password} 
-                                                    onChange={handleChange} 
-                                                    placeholder="Mínimo 8 caracteres" 
-                                                    className="h-11 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046] pr-10" 
+                                                <Input
+                                                    id="password"
+                                                    name="password"
+                                                    type={showPassword ? 'text' : 'password'}
+                                                    autoComplete="new-password"
+                                                    value={form.password}
+                                                    onChange={handleChange}
+                                                    placeholder="Mínimo 8 caracteres"
+                                                    aria-invalid={Boolean(fieldErrors.password)}
+                                                    className={`w-full min-h-[48px] h-12 text-base rounded-xl pr-12 ${
+                                                        fieldErrors.password
+                                                            ? 'border-red-500 focus-visible:ring-red-500'
+                                                            : 'border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]'
+                                                    }`}
                                                 />
                                                 <button
                                                     type="button"
-                                                    onClick={() => setShowPassword(!showPassword)}
-                                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                                                    onClick={() => setShowPassword((prev) => !prev)}
+                                                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                                    className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
                                                 >
                                                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                                 </button>
                                             </div>
-                                            <div className="mt-2 space-y-1">
+                                            {fieldErrors.password && (
+                                                <p role="alert" className="text-xs font-medium text-red-600">
+                                                    {fieldErrors.password}
+                                                </p>
+                                            )}
+
+                                            <div className="pt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
                                                 <div className="flex items-center gap-2 text-xs">
-                                                    <div className={`w-3 h-3 rounded-full flex items-center justify-center ${form.password.length >= 8 ? 'bg-green-500 text-white' : 'bg-slate-200 text-transparent'}`}>
-                                                        <Check className="w-2 h-2" />
+                                                    <div
+                                                        className={`w-4 h-4 rounded-full flex items-center justify-center transition-colors ${
+                                                            pwdStatus.minLength
+                                                                ? 'bg-green-500 text-white'
+                                                                : 'bg-slate-200 text-transparent'
+                                                        }`}
+                                                    >
+                                                        <Check className="w-2.5 h-2.5" />
                                                     </div>
-                                                    <span className={form.password.length >= 8 ? 'text-slate-700' : 'text-slate-500'}>Mínimo 8 caracteres</span>
+                                                    <span className={pwdStatus.minLength ? 'text-slate-700 font-medium' : 'text-slate-500'}>
+                                                        Mínimo 8 caracteres
+                                                    </span>
                                                 </div>
+
                                                 <div className="flex items-center gap-2 text-xs">
-                                                    <div className={`w-3 h-3 rounded-full flex items-center justify-center ${/[A-Z]/.test(form.password) ? 'bg-green-500 text-white' : 'bg-slate-200 text-transparent'}`}>
-                                                        <Check className="w-2 h-2" />
+                                                    <div
+                                                        className={`w-4 h-4 rounded-full flex items-center justify-center transition-colors ${
+                                                            pwdStatus.hasNumber
+                                                                ? 'bg-green-500 text-white'
+                                                                : 'bg-slate-200 text-transparent'
+                                                        }`}
+                                                    >
+                                                        <Check className="w-2.5 h-2.5" />
                                                     </div>
-                                                    <span className={/[A-Z]/.test(form.password) ? 'text-slate-700' : 'text-slate-500'}>Una letra mayúscula</span>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-xs">
-                                                    <div className={`w-3 h-3 rounded-full flex items-center justify-center ${/[a-z]/.test(form.password) ? 'bg-green-500 text-white' : 'bg-slate-200 text-transparent'}`}>
-                                                        <Check className="w-2 h-2" />
-                                                    </div>
-                                                    <span className={/[a-z]/.test(form.password) ? 'text-slate-700' : 'text-slate-500'}>Una letra minúscula</span>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-xs">
-                                                    <div className={`w-3 h-3 rounded-full flex items-center justify-center ${/\d/.test(form.password) ? 'bg-green-500 text-white' : 'bg-slate-200 text-transparent'}`}>
-                                                        <Check className="w-2 h-2" />
-                                                    </div>
-                                                    <span className={/\d/.test(form.password) ? 'text-slate-700' : 'text-slate-500'}>Un número</span>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-xs">
-                                                    <div className={`w-3 h-3 rounded-full flex items-center justify-center ${/[@$!#%*?&]/.test(form.password) ? 'bg-green-500 text-white' : 'bg-slate-200 text-transparent'}`}>
-                                                        <Check className="w-2 h-2" />
-                                                    </div>
-                                                    <span className={/[@$!#%*?&]/.test(form.password) ? 'text-slate-700' : 'text-slate-500'}>Un carácter especial (@$!#%*?&)</span>
+                                                    <span className={pwdStatus.hasNumber ? 'text-slate-700 font-medium' : 'text-slate-500'}>
+                                                        Al menos 1 número
+                                                    </span>
                                                 </div>
                                             </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <Label htmlFor="confirm_password" className="text-sm font-bold text-[#0B2046]">Confirmar contraseña</Label>
-                                            <Input 
-                                                id="confirm_password" 
-                                                name="confirm_password" 
-                                                type={showPassword ? "text" : "password"} 
-                                                value={form.confirm_password} 
-                                                onChange={handleChange} 
-                                                placeholder="Repite tu contraseña" 
-                                                className="h-11 border-slate-200 focus-visible:ring-1 focus-visible:ring-[#0B2046]" 
-                                            />
-                                        </div>
-
-                                        <div className="flex items-start space-x-3 pt-4">
-                                            <input 
-                                                type="checkbox" 
-                                                id="accepted_terms" 
-                                                name="accepted_terms"
-                                                checked={form.accepted_terms}
-                                                onChange={handleChange}
-                                                className="mt-1 w-4 h-4 rounded border-slate-300 text-[#0B2046] focus:ring-[#0B2046]" 
-                                            />
-                                            <Label htmlFor="accepted_terms" className="text-sm text-slate-600 leading-snug font-normal">
-                                                Acepto los <a href="#" className="font-bold text-[#0B2046] hover:underline">Términos de Servicio</a> y la <a href="#" className="font-bold text-[#0B2046] hover:underline">Política de Privacidad</a> de Bitobbu.
-                                            </Label>
                                         </div>
                                     </div>
                                 </motion.div>
@@ -577,55 +869,94 @@ export default function RegisterWizard({ onGoToLogin }) {
                         </AnimatePresence>
                     </div>
 
-                    {/* Footer Actions */}
-                    <div className="mt-8 pt-6 border-t border-slate-100">
-                        {error && (
-                            <div className="mb-4 bg-red-50 text-red-600 text-sm rounded-lg px-4 py-3 font-medium">
-                                {error}
-                            </div>
-                        )}
-                        <div className="flex items-center justify-between">
-                            {step > 1 ? (
+                    {/* Footer Actions — Only rendered on Step 2 and Step 3 */}
+                    {step > 1 && (
+                        <div className="mt-6 pt-5 border-t border-slate-100">
+                            {isConnectionError && (
+                                <div
+                                    role="alert"
+                                    className="mb-4 bg-amber-50 border border-amber-200 text-amber-950 text-sm rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                                >
+                                    <div className="flex items-start gap-2.5">
+                                        <WifiOff className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                        <span className="font-medium leading-snug">
+                                            No pudimos conectar. Tus datos siguen guardados.
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={submitRegistration}
+                                        disabled={isLoading}
+                                        className="min-h-[40px] px-4 rounded-lg bg-[#0B2046] text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:bg-[#0B2046]/90 transition-colors shrink-0"
+                                    >
+                                        <RotateCw className="w-3.5 h-3.5" />
+                                        Reintentar
+                                    </button>
+                                </div>
+                            )}
+
+                            {error && !isConnectionError && (
+                                <div
+                                    role="alert"
+                                    className="mb-4 bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl px-4 py-3 font-medium"
+                                >
+                                    {error}
+                                </div>
+                            )}
+
+                            {step === 3 && (
+                                <p className="text-xs text-slate-500 text-center leading-relaxed mb-3.5">
+                                    Al continuar, aceptas los{' '}
+                                    <a
+                                        href="/terminos"
+                                        onClick={(e) => e.preventDefault()}
+                                        className="font-semibold text-[#012D61] hover:underline"
+                                    >
+                                        Términos de Servicio
+                                    </a>{' '}
+                                    y la{' '}
+                                    <a
+                                        href="/privacidad"
+                                        onClick={(e) => e.preventDefault()}
+                                        className="font-semibold text-[#012D61] hover:underline"
+                                    >
+                                        Política de Privacidad
+                                    </a>{' '}
+                                    de Bitobbu.
+                                </p>
+                            )}
+
+                            <div className="flex flex-col items-center gap-2">
+                                <Button
+                                    type="submit"
+                                    disabled={isLoading}
+                                    className="w-full min-h-[48px] h-12 px-6 bg-[#D2FC31] hover:bg-[#c4ed2d] text-[#111111] font-extrabold text-base rounded-xl transition-colors shadow-none"
+                                >
+                                    {isLoading ? (
+                                        <span className="flex items-center justify-center gap-2">
+                                            <Loader2 className="w-5 h-5 animate-spin" />
+                                            Creando tu cuenta...
+                                        </span>
+                                    ) : (
+                                        <span className="flex items-center justify-center gap-2">
+                                            {step === 3 ? 'Comenzar ahora' : 'Siguiente'}
+                                            <ArrowRight className="w-5 h-5" />
+                                        </span>
+                                    )}
+                                </Button>
+
                                 <button
                                     type="button"
                                     onClick={prevStep}
                                     disabled={isLoading}
-                                    className="font-bold text-slate-500 hover:text-[#0B2046] disabled:opacity-40 disabled:pointer-events-none flex items-center gap-2 transition-colors"
+                                    className="min-h-[44px] px-6 font-bold text-sm text-slate-500 hover:text-[#0B2046] disabled:opacity-40 disabled:pointer-events-none inline-flex items-center justify-center transition-colors"
                                 >
                                     Atrás
                                 </button>
-                            ) : (
-                                <Link
-                                    to="/login"
-                                    onClick={(e) => {
-                                        if (isLoading) e.preventDefault();
-                                    }}
-                                    className={`font-bold text-slate-500 hover:text-[#0B2046] transition-colors ${isLoading ? 'pointer-events-none opacity-40' : ''}`}
-                                >
-                                    Ya tengo cuenta
-                                </Link>
-                            )}
-
-                            <Button
-                                onClick={handleSubmit}
-                                disabled={isLoading}
-                                className="h-12 px-8 bg-[#D2FC31] hover:bg-[#c4ed2d] text-[#0B2046] font-extrabold text-base rounded-xl transition-colors"
-                            >
-                                {isLoading ? (
-                                    <span className="flex items-center gap-2">
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                        Creando empresa...
-                                    </span>
-                                ) : (
-                                    <span className="flex items-center gap-2">
-                                        {step === 3 ? 'Comenzar ahora' : 'Siguiente'}
-                                        <ArrowRight className="w-5 h-5" />
-                                    </span>
-                                )}
-                            </Button>
+                            </div>
                         </div>
-                    </div>
-                </div>
+                    )}
+                </form>
             </div>
         </div>
     );
