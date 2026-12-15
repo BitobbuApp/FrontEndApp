@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
+import { getStorageUrl } from '@/utils/storage';
 import { toast } from 'sonner';
 import { quoteResponsesApi } from '@/features/requests/services/quoteResponsesApi';
 import { transactionsApi } from '@/features/transactions/services/transactionsApi';
@@ -18,7 +19,7 @@ const StatusBadge = ({ label, bgColor, textColor }) => (
     </span>
 );
 
-export default function ChatActionPanel({ selectedConversation, user, onSendText }) {
+export default function ChatActionPanel({ selectedConversation, user, messages = [], onSendText }) {
     const queryClient = useQueryClient();
     const [actionForm, setActionForm] = useState(null);
     const [formData, setFormData] = useState({});
@@ -326,11 +327,29 @@ export default function ChatActionPanel({ selectedConversation, user, onSendText
                                 </p>
                             </div>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             {isBuyer ? (
                                 <>
                                     <Button size="sm" variant="outline" className="border-indigo-200 text-indigo-700 bg-white"
-                                            onClick={() => window.open(quoteData.formal_quote_url, '_blank')}>
+                                            onClick={() => {
+                                                const latestFormalMsg = Array.isArray(messages)
+                                                    ? [...messages].reverse().find((m) =>
+                                                        m.event_key === 'quote.formal_attached' &&
+                                                        (m.file_url || m.event_payload?.fileUrl)
+                                                    )
+                                                    : null;
+                                                const rawUrl =
+                                                    quoteData?.formal_quote_url ||
+                                                    selectedConversation?.quote_response?.formal_quote_url ||
+                                                    latestFormalMsg?.file_url ||
+                                                    latestFormalMsg?.event_payload?.fileUrl;
+                                                const pdfUrl = getStorageUrl(rawUrl);
+                                                if (!pdfUrl) {
+                                                    toast.error('El documento PDF aún no está disponible.');
+                                                    return;
+                                                }
+                                                window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+                                            }}>
                                         <FileText className="w-4 h-4 mr-1.5" /> Ver PDF
                                     </Button>
                                     <Button size="sm" variant="destructive" className="bg-red-50 text-red-600 border-red-100 hover:bg-red-100"

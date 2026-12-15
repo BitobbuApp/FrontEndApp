@@ -1,8 +1,22 @@
 import { createContext, useState, useContext, useEffect } from 'react';
 import * as authApi from './services/authApi';
-import { connectSocket, disconnectSocket } from '@/api/socketClient';
 import { queryClientInstance } from '@/lib/query-client';
 import { APP_METADATA_QUERY_KEY } from '@/features/appMetadata/hooks/useAppMetadata';
+
+let socketModulePromise = null;
+const loadSocketClient = () => {
+    if (!socketModulePromise) {
+        socketModulePromise = import('@/api/socketClient');
+    }
+    return socketModulePromise;
+};
+const connectSocket = () => {
+    loadSocketClient().then((m) => m.connectSocket()).catch(() => {});
+};
+const disconnectSocket = () => {
+    if (!socketModulePromise) return;
+    socketModulePromise.then((m) => m.disconnectSocket()).catch(() => {});
+};
 
 const AuthContext = createContext();
 

@@ -106,7 +106,7 @@ export default function RequestFormPage() {
                                 className="w-full sm:w-auto h-11 bg-[#D2FC31] text-slate-900 hover:bg-[#c4ed2d] px-8 font-semibold"
                             >
                                 {isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                                {isEditing ? 'Guardar Cambios' : directOffer ? 'Enviar Solicitud' : 'Publicar Cotización'}
+                                {isEditing ? 'Guardar Cambios' : directOffer ? 'Enviar cotización' : 'Publicar Cotización'}
                             </Button>
                         </div>
                     </CardContent>

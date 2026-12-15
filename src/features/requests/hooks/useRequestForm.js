@@ -7,6 +7,7 @@ import useAppMetadata, {
     findOptionValueById,
     findOptionValueByLabel,
 } from '@/features/appMetadata/hooks/useAppMetadata';
+import { resolveDirectOfferPrefill } from '@/features/marketplace/utils/directOffer';
 
 const RFQ_DRAFT_STORAGE_KEY = 'bitobbu_rfq_draft';
 
@@ -128,14 +129,15 @@ export default function useRequestForm() {
         }
         directOfferPrefilled.current = true;
 
-        setProductForm((prev) => ({
-            ...prev,
-            product_service: directOffer.name || prev.product_service,
-            category_id: findOptionValueById(categoryOptions, directOffer.category_id) || prev.category_id,
-            subcategory_id: findOptionValueById(subcategoryOptions, directOffer.subcategory_id) || prev.subcategory_id,
-            unit_id: findOptionValueById(unitOptions, directOffer.unit_id) || prev.unit_id,
-            quantity: prev.quantity || directOffer.moq || '',
-        }));
+        setProductForm((prev) =>
+            resolveDirectOfferPrefill(directOffer, prev, {
+                categoryOptions,
+                subcategoryOptions,
+                unitOptions,
+                findById: findOptionValueById,
+                findByLabel: findOptionValueByLabel,
+            })
+        );
     }, [directOffer, isLoadingMetadata, categoryOptions, subcategoryOptions, unitOptions]);
 
     const clearDirectOffer = () => setDirectOffer(null);
@@ -285,8 +287,19 @@ export default function useRequestForm() {
             return;
         }
 
+        const effectiveCategoryId =
+            requestType === 'Producto'
+                ? productForm.category_id || (directOffer?.category_id ? String(directOffer.category_id) : '')
+                : serviceForm.category_id;
+        const effectiveSubcategoryId =
+            requestType === 'Producto'
+                ? productForm.subcategory_id || (directOffer?.subcategory_id ? String(directOffer.subcategory_id) : '')
+                : serviceForm.subcategory_id;
+        const effectiveUnitId =
+            productForm.unit_id || (directOffer?.unit_id ? String(directOffer.unit_id) : '');
+
         if (requestType === 'Producto') {
-            if (!productForm.category_id) {
+            if (!effectiveCategoryId) {
                 toast.error('Selecciona una categoría para conectar con proveedores');
                 return;
             }
@@ -307,8 +320,8 @@ export default function useRequestForm() {
 
         const commonPayload = {
             product_service: form.product_service.trim(),
-            category_id: form.category_id ? Number(form.category_id) : null,
-            subcategory_id: form.subcategory_id ? Number(form.subcategory_id) : null,
+            category_id: effectiveCategoryId ? Number(effectiveCategoryId) : null,
+            subcategory_id: effectiveSubcategoryId ? Number(effectiveSubcategoryId) : null,
             expiration_date: form.expiration_date || null,
             description: form.description?.trim() || null,
         };
@@ -318,7 +331,7 @@ export default function useRequestForm() {
                 ...commonPayload,
                 type: 1,
                 quantity: Number(productForm.quantity),
-                unit_id: productForm.unit_id ? Number(productForm.unit_id) : Number(defaultUnitOption?.id) || 1,
+                unit_id: effectiveUnitId ? Number(effectiveUnitId) : Number(defaultUnitOption?.id) || 1,
                 payment_condition_id: productForm.payment_condition_id || null,
                 country_id: productForm.country_id ? Number(productForm.country_id) : 1, // Defaulting to VENEZUELA_ID if tracking allows
                 state_id: productForm.state_id ? Number(productForm.state_id) : null,

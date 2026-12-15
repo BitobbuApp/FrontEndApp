@@ -311,6 +311,7 @@ export default function ChatArea({
             <ChatActionPanel
                 selectedConversation={selectedConversation}
                 user={user}
+                messages={mensajes}
                 onSendText={(contenido) => sendMutation.mutate({ contenido, archivo: null, selectedConversation })}
             />
             <StageHintBar hint={stage?.hint} />
