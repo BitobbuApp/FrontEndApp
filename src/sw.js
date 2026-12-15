@@ -1,8 +1,20 @@
-import { precacheAndRoute } from 'workbox-precaching';
+// Service Worker enfocado en Push Notifications (sin precacheo de assets de la app)
+// para garantizar que los usuarios siempre reciban la última versión desplegada.
 
-// 1. Esto permite a VitePWA inyectar automáticamente todo el código cacheable (HTML, JS, CSS)
-// Nunca quites ni renombrees self.__WB_MANIFEST
-precacheAndRoute(self.__WB_MANIFEST);
+self.addEventListener('install', () => {
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches
+            .keys()
+            .then((cacheNames) =>
+                Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)))
+            )
+            .then(() => self.clients.claim())
+    );
+});
 
 // 2. Interceptar el evento 'push' desde el servidor (Push Notifications)
 self.addEventListener('push', (event) => {
