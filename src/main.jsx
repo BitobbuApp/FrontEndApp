@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
 import { analytics } from '@/lib/analytics'
+import { initVersionGuard } from '@/lib/versionGuard'
+
+initVersionGuard()
 
 // Guard against browser extensions / Google Translate mutating text nodes managed by React/Radix
 if (typeof Node === 'function' && Node.prototype) {
