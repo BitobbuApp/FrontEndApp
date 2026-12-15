@@ -5,7 +5,7 @@ import { queryClientInstance } from '@/lib/query-client'
 import NavigationTracker from '@/lib/NavigationTracker'
 import ScrollToTop from '@/lib/ScrollToTop'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import LoginPage from '@/features/auth/LoginPage';
@@ -29,6 +29,17 @@ const GlobalSocketManager = lazy(() => import('@/features/chat/components/Global
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
 const MainPage = mainPageKey ? Pages[mainPageKey] : () => null;
+
+const LoginRedirect = ({ fallback }) => {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const rawRedirect = params.get('redirect') || location.state?.from || '';
+  const safeRedirect =
+    typeof rawRedirect === 'string' && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : fallback;
+  return <Navigate to={safeRedirect} replace />;
+};
 
 const AppSplashLoader = () => (
   <div className="fixed inset-0 flex items-center justify-center bg-background z-[9999]">
@@ -150,7 +161,7 @@ const AuthenticatedApp = () => {
         !isAuthenticated ? (
           <LoginPage />
         ) : (
-          <Navigate to={`/${mainPageKey}`} replace />
+          <LoginRedirect fallback={`/${mainPageKey}`} />
         )
       } />
 
